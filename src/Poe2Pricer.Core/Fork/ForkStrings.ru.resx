@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Форк</value>
+  </data>
+  <data name="GroupChat" xml:space="preserve">
+    <value>Команды чата</value>
+  </data>
+  <data name="TipChat" xml:space="preserve">
+    <value>Щёлкните поле клавиши и нажмите сочетание. В игре оно откроет чат, вставит команду и отправит её. Одна команда на одну клавишу; клавиша, занятая другой функцией программы, здесь не работает.</value>
+  </data>
+  <data name="ColumnKey" xml:space="preserve">
+    <value>Клавиша</value>
+  </data>
+  <data name="ColumnCommand" xml:space="preserve">
+    <value>Команда</value>
+  </data>
+  <data name="AddCommand" xml:space="preserve">
+    <value>Добавить команду</value>
+  </data>
+  <data name="TipRemoveCommand" xml:space="preserve">
+    <value>Удалить команду</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Сохранено</value>
+  </data>
+  <data name="ProblemFile" xml:space="preserve">
+    <value>{0} Показаны значения по умолчанию; «Сохранить» запишет файл заново.</value>
+  </data>
+  <data name="ProblemEmptyCommand" xml:space="preserve">
+    <value>Строка без команды: заполните её или удалите.</value>
+  </data>
+  <data name="ProblemKey" xml:space="preserve">
+    <value>Клавиша команды «{0}» не читается: щёлкните её поле и нажмите сочетание.</value>
+  </data>
+  <data name="ProblemKeyTaken" xml:space="preserve">
+    <value>Клавиша {0} занята: другой строкой или другой функцией программы.</value>
+  </data>
+</root>

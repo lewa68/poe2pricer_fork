@@ -1,0 +1,151 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Poe2Pricer.Core;
+using Poe2Pricer.Core.Fork;
+
+namespace Poe2Pricer.Ui.Fork;
+
+// A row of the chat command list: the command, and the key that sends it as its field shows it.
+public sealed class ChatCommandModel : ObservableObject
+{
+    private string text;
+    private string key;
+
+    public ChatCommandModel(string text, string key)
+    {
+        this.text = text;
+        this.key = key;
+    }
+
+    public string Text { get => text; set => SetProperty(ref text, value); }
+    public string Key { get => key; set => SetProperty(ref key, value); }
+}
+
+// The Fork tab: the fork's settings (ForkSettings). "Save" refuses what does not work and
+// says what is the matter (Problem); what it takes, it writes and the running program binds
+// at once (ForkSettings.Changed).
+public sealed class ForkTabModel : ObservableObject
+{
+    private readonly ForkSettings stored;
+    private readonly HotKey[] takenByProgram;
+    private string problem = "";
+    private bool saved;
+
+    public ObservableCollection<ChatCommandModel> Commands { get; }
+
+    public IRelayCommand AddCommand { get; }
+    public IRelayCommand<ChatCommandModel> RemoveCommand { get; }
+    public IRelayCommand SaveCommand { get; }
+
+    // Settings is the program's own: the keys it has taken do not work for a chat command,
+    // its hook keeps the first binding of a key and drops the rest.
+    public ForkTabModel(ForkSettings settings, Settings program, string? fileProblem = null)
+    {
+        stored = settings;
+        takenByProgram = [.. new[] { program.ToggleKey, program.DiagnoseKey, program.ExactKey }.Select(Read).OfType<HotKey>().Distinct()];
+        Commands = [.. settings.ChatCommands.Select(c => new ChatCommandModel(c.Text, Shown(c.Key)))];
+        AddCommand = new RelayCommand(() => Commands.Add(new ChatCommandModel("", "")));
+        RemoveCommand = new RelayCommand<ChatCommandModel>(row =>
+        {
+            if (row is not null)
+                Commands.Remove(row);
+        });
+        SaveCommand = new RelayCommand(() =>
+        {
+            if (Collect() is { } taken)
+            {
+                taken.Save();
+                Saved = true;
+            }
+        });
+        Commands.CollectionChanged += RowsChanged;
+        foreach (var row in Commands)
+            Watch(row);
+        if (fileProblem is not null)
+            problem = ForkTexts.Get("ProblemFile", fileProblem);
+    }
+
+    public string Problem
+    {
+        get => problem;
+        private set => SetProperty(ref problem, value);
+    }
+
+    public bool Saved
+    {
+        get => saved;
+        private set => SetProperty(ref saved, value);
+    }
+
+    // The settings as the fields hold them; null and Problem set when a field does not hold
+    // what works. What the tab does not show (the price check's settings) stays as it was read.
+    public ForkSettings? Collect()
+    {
+        var commands = new List<ChatCommand>();
+        var taken = new HashSet<HotKey>(takenByProgram);
+        foreach (var row in Commands)
+        {
+            var text = row.Text.Trim();
+            var shown = row.Key.Trim();
+            if (text.Length == 0)
+                return Refused(ForkTexts.Get("ProblemEmptyCommand"));
+            if (Read(shown) is not { } key)
+                return Refused(ForkTexts.Get("ProblemKey", text));
+            if (!taken.Add(key))
+                return Refused(ForkTexts.Get("ProblemKeyTaken", shown));
+            commands.Add(new ChatCommand(key.Stored, text));
+        }
+        stored.ChatCommands = commands;
+        return stored;
+    }
+
+    private ForkSettings? Refused(string text)
+    {
+        Problem = text;
+        return null;
+    }
+
+    // Any change ends "Saved" and clears what was refused: the fields are judged anew on saving.
+    private void Changed()
+    {
+        Saved = false;
+        Problem = "";
+    }
+
+    private void RowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+            foreach (ChatCommandModel row in e.NewItems)
+                Watch(row);
+        Changed();
+    }
+
+    private void Watch(ChatCommandModel row) => row.PropertyChanged += (_, _) => Changed();
+
+    // A key as its field shows it; garbage from a file written by hand is shown as it stands.
+    private static string Shown(string stored)
+    {
+        try
+        {
+            return HotKey.Shown(stored);
+        }
+        catch (Exception e) when (HotKey.Unreadable(e))
+        {
+            return stored;
+        }
+    }
+
+    private static HotKey? Read(string shown)
+    {
+        try
+        {
+            return HotKey.Parse(shown);
+        }
+        catch (Exception e) when (HotKey.Unreadable(e))
+        {
+            return null;
+        }
+    }
+}

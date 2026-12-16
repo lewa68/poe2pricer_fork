@@ -6,6 +6,7 @@
         xmlns:core="clr-namespace:Poe2Pricer.Core;assembly=Poe2Pricer.Core"
         xmlns:vm="clr-namespace:Poe2Pricer.Ui.ViewModels"
         xmlns:views="clr-namespace:Poe2Pricer.Ui.Views"
+        xmlns:fork="clr-namespace:Poe2Pricer.Ui.Fork"
         Title="poe2pricer"
         SizeToContent="WidthAndHeight" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -905,6 +906,10 @@
 
         </StackPanel>
         </ScrollViewer>
+      </TabItem>
+      <!-- Fork: the fork's settings, in a tab of its own (FORK.md). -->
+      <TabItem Header="{fork:ForkText Tab}" Style="{StaticResource Tab}">
+        <fork:ForkTab/>
       </TabItem>
     </TabControl>
     </Grid>

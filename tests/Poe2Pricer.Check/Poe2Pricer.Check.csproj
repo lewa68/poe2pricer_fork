@@ -3,11 +3,18 @@
     <!-- The fork's checks (FORK.md, "Checks"): a program of its own, no test framework. It
          runs the methods marked [Fact] and fails when one of them does. Started by the
          workflows (dotnet run, project tests/Poe2Pricer.Check) and by hand the same way.
-         It reaches the Core library through its public face only. -->
+         It reaches the Core library and the library of the window through their public faces. -->
     <OutputType>Exe</OutputType>
     <RootNamespace>Poe2Pricer.Check</RootNamespace>
+    <!-- For the fork's window parts, made and drawn without a window (ForkTab). -->
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The WPF SDK drops this one from the implicit usings. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/Poe2Pricer.Core/Poe2Pricer.Core.csproj" />
+    <ProjectReference Include="../../src/Poe2Pricer.Ui/Poe2Pricer.Ui.csproj" />
   </ItemGroup>
 </Project>

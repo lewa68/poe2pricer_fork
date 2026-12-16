@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Fork</value>
+  </data>
+  <data name="GroupChat" xml:space="preserve">
+    <value>Chat commands</value>
+  </data>
+  <data name="TipChat" xml:space="preserve">
+    <value>Click a key field and press the combination. Pressed in the game it opens the chat, pastes the command and sends it. One command per key; a key the program uses for something else does not work here.</value>
+  </data>
+  <data name="ColumnKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="ColumnCommand" xml:space="preserve">
+    <value>Command</value>
+  </data>
+  <data name="AddCommand" xml:space="preserve">
+    <value>Add command</value>
+  </data>
+  <data name="TipRemoveCommand" xml:space="preserve">
+    <value>Remove the command</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="ProblemFile" xml:space="preserve">
+    <value>{0} The defaults are shown; "Save" writes the file anew.</value>
+  </data>
+  <data name="ProblemEmptyCommand" xml:space="preserve">
+    <value>A row without a command: fill it in or remove it.</value>
+  </data>
+  <data name="ProblemKey" xml:space="preserve">
+    <value>The key of the command "{0}" cannot be read: click its field and press the combination.</value>
+  </data>
+  <data name="ProblemKeyTaken" xml:space="preserve">
+    <value>The key {0} is taken: by another row or by another function of the program.</value>
+  </data>
+</root>

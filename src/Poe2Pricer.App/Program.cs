@@ -378,6 +378,9 @@ public static class Program
         // The gamepad's cancel button, read like Esc, and its confirm button (GamepadWatch).
         using var pad = new GamepadWatch { Active = () => screen.InFront, Cancel = () => engine.Escaped("the gamepad's cancel button"), Confirm = () => engine.Confirmed("the gamepad's confirm button"), Log = FileLog.Write };
         engine.GamepadReadable = () => pad.Readable;
+        // Fork: the fork's keys ride on the program's hook (FORK.md); bound right after the
+        // program's own, each time they are bound anew (Bind below).
+        Poe2Pricer.App.Fork.ForkRuntime? fork = null;
         using var foreground = new ForegroundWatcher();
         foreground.Changed += engine.ForegroundChanged;
         void Bind(Settings s)
@@ -387,8 +390,12 @@ public static class Program
             keys.Bind(s.DiagnoseKey, () => engine.Diagnose(diagnosticsFolder));
             if (s.ExactKey.Length > 0)
                 keys.Bind(s.ExactKey, engine.Exact);
+            fork?.Bind();
         }
         Bind(settings);
+        // Fork: the fork's settings saved - the keys are bound anew, the program's and the fork's.
+        using var forkPart = fork = new Poe2Pricer.App.Fork.ForkRuntime(keys, FileLog.Write, () => Bind(savedSettings));
+        forkPart.Bind();
         // "Mit Windows starten": the entry follows the setting — now, where an entry naming
         // another place is set right, and whenever the settings are saved.
         var autostart = Autostart.Windows();

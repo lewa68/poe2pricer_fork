@@ -2,6 +2,11 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows10.0.22621": {
+      "CommunityToolkit.Mvvm": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
+      },
       "OpenCvSharp4": {
         "type": "Transitive",
         "resolved": "4.11.0.20250507",
@@ -17,6 +22,13 @@
         "dependencies": {
           "OpenCvSharp4": "[4.11.0.20250507, )",
           "OpenCvSharp4.runtime.win": "[4.11.0.20250507, )"
+        }
+      },
+      "poe2pricer.ui": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "Poe2Pricer.Core": "[1.6.0, )"
         }
       }
     },
