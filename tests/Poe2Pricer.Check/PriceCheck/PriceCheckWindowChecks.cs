@@ -1,0 +1,87 @@
+using Poe2Pricer.Core.PriceCheck;
+using Poe2Pricer.Ui.Fork;
+
+namespace Poe2Pricer.Check;
+
+// The price check window (FORK.md): made from its XAML with the program's look - a resource
+// it could not find would be seen here - and laid out from the rules' lines. Drawn without
+// being shown; FORK_PICTURE=<file> keeps the picture to look at.
+public static class PriceCheckWindowChecks
+{
+    [Fact]
+    public static void TheWindowIsDrawnWithTheItemsLines()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+            var item = SampleRing.Make();
+            PriceSearch? asked = null;
+            var model = new PriceCheckModel
+            {
+                Item = item,
+                Stats = stats,
+                League = () => "Standard",
+                Search = (rows, _) =>
+                {
+                    asked = new PriceSearch(37,
+                    [
+                        new PriceListing("a", "Doom Coil", "Gold Ring", 12, "Divine Orb", "seller", "Char", true, "@seller Hi"),
+                        new PriceListing("b", "Grim Band", "Gold Ring", null, null, "other", null, false, null),
+                        new PriceListing("c", "", "Gold Ring", 340, "Chaos Orb", "third", "Three", false, "@third Hi"),
+                    ], "search-1");
+                    return Task.FromResult(asked);
+                },
+            };
+            model.Open(10);
+            var window = new PriceCheckWindow();
+            window.ShowFor(model, new System.Windows.Point(40, 40));
+            try
+            {
+                That.True(window.IsOpen, "the window is shown");
+                That.True(model.Rows.Count >= 4, $"the item's lines are in the window ({model.Rows.Count})");
+                That.Equal(37, asked?.Total, "the search was asked for by itself");
+                That.Equal(3, model.Listings.Count, "the listings are shown");
+                window.UpdateLayout();
+                if (Environment.GetEnvironmentVariable("FORK_PICTURE") is { Length: > 0 } file)
+                    Write(window, file);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }));
+    }
+
+    private static void Write(System.Windows.Window window, string file)
+    {
+        var width = (int)Math.Ceiling(window.ActualWidth);
+        var height = (int)Math.Ceiling(window.ActualHeight);
+        var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        picture.Render((System.Windows.Media.Visual)window.Content);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+        using var stream = File.Create(file);
+        encoder.Save(stream);
+    }
+
+    private static void RunOnTheWindowThread(Action what)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                what();
+            }
+            catch (Exception e)
+            {
+                failure = e;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null)
+            throw failure;
+    }
+}

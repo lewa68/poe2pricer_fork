@@ -52,10 +52,13 @@ public sealed class ForkSettings
         }
     }
 
-    public void Save()
+    // Written whole; Changed tells the running program to take the new keys (tell: false
+    // when that is not needed - a value the running program set itself).
+    public void Save(bool tell = true)
     {
         Directory.CreateDirectory(Settings.Folder);
         JsonFiles.Write(FilePath, this);
-        Changed?.Invoke();
+        if (tell)
+            Changed?.Invoke();
     }
 }

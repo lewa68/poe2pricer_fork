@@ -1,0 +1,114 @@
+<!-- The price check window of the fork (FORK.md): the item, its lines with the search's
+     ranges, the presets and the tolerance, the listings found. Of the program's look
+     (Themes/Theme.xaml, merged here: a window of its own does not see MainWindow's
+     resources). The view of PriceCheckModel. -->
+<Window x:Class="Poe2Pricer.Ui.Fork.PriceCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fork="clr-namespace:Poe2Pricer.Ui.Fork"
+        Title="{fork:ForkText PcTitle}" Width="660" MinHeight="210" MaxHeight="800" SizeToContent="Height"
+        WindowStartupLocation="Manual" ResizeMode="CanResize"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Background="Black">
+  <!-- No system title bar: the window draws its own head. Shown without taking the focus:
+         the game stays in front, the window stands above it. -->
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="8" GlassFrameThickness="0,0,0,1" CornerRadius="0" ResizeBorderThickness="5" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Poe2Pricer.Ui;component/Themes/Theme.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Border Background="{StaticResource Back}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="14,10,14,12">
+    <StackPanel>
+      <!-- The item's name, what it is, its damage; the cross closes (Esc does too). The head
+           is where the window is dragged by. -->
+      <DockPanel LastChildFill="True" MouseLeftButtonDown="Drag">
+        <Button DockPanel.Dock="Right" Style="{StaticResource RowDelete}" Width="28" Height="28" HorizontalAlignment="Right" Margin="8,0,0,0"
+                ToolTip="{fork:ForkText PcClose}" Command="{Binding CloseCommand}"/>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+          <TextBlock Text="{Binding About}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+          <TextBlock Text="{Binding Damage}" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- The presets (which lines go into the search), the tolerance, the search, the trade
+           site with the same search. -->
+      <WrapPanel Margin="0,10,0,0">
+        <Button Content="{fork:ForkText PcPresetPseudo}" Command="{Binding PseudoCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}" Margin="0"/>
+        <Button Content="{fork:ForkText PcPresetBase}" Command="{Binding BaseCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}"/>
+        <TextBlock Text="{fork:ForkText SearchRange}" ToolTip="{fork:ForkText TipSearchRange}" Style="{StaticResource RowText}" Margin="14,0,6,0"/>
+        <TextBox Width="46" Text="{Binding Range, UpdateSourceTrigger=PropertyChanged}" ToolTip="{fork:ForkText TipSearchRange}" Style="{StaticResource Input}"/>
+        <Button Content="{fork:ForkText PcSearch}" Command="{Binding SearchCommand}" Style="{StaticResource SaveButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}"/>
+        <Button Content="{fork:ForkText PcTradeSite}" Command="{Binding TradeSiteCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}"/>
+      </WrapPanel>
+
+      <!-- What stands over the lines: the columns. -->
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="28"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="66"/>
+          <ColumnDefinition Width="70"/>
+          <ColumnDefinition Width="70"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Grid.Column="1" Text="{fork:ForkText PcColumnSearch}" Style="{StaticResource Small}"/>
+        <TextBlock Grid.Column="3" Text="{fork:ForkText PcColumnMin}" Style="{StaticResource Small}"/>
+        <TextBlock Grid.Column="4" Text="{fork:ForkText PcColumnMax}" Style="{StaticResource Small}"/>
+      </Grid>
+
+      <!-- The item's lines: ticked - in the search; the fields say how far from the item's
+           value a listing's may lie. -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="330" Margin="0,2,0,0" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="28"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="66"/>
+                  <ColumnDefinition Width="70"/>
+                  <ColumnDefinition Width="70"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" IsEnabled="{Binding Searchable}" Style="{StaticResource Check}" ToolTip="{Binding NotSearchable}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" ToolTip="{Binding NotSearchable}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Source}" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="3" Width="62" Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" Style="{StaticResource Input}"/>
+                <TextBox Grid.Column="4" Width="62" Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" Style="{StaticResource Input}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- What came of the search. -->
+      <TextBlock Text="{Binding Status}" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="240" Margin="0,6,0,0" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Listings}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <!-- The price, who sells, what is sold; "Whisper" writes the site's message
+                   for the listing into the game's chat. -->
+              <DockPanel Margin="0,2" LastChildFill="True">
+                <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="86" Height="24" Padding="10,0" Margin="10,0,0,0"
+                        Content="{fork:ForkText PcWhisper}" ToolTip="{fork:ForkText PcTipWhisper}"
+                        Command="{Binding DataContext.WhisperCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                <TextBlock DockPanel.Dock="Left" Width="118" Text="{Binding Price}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock DockPanel.Dock="Left" Width="200" Text="{Binding Whom}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding What}" Style="{StaticResource RowText}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </StackPanel>
+  </Border>
+</Window>

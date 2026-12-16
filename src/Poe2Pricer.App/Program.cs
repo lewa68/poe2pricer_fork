@@ -138,6 +138,10 @@ public static class Program
         ImageSource? Orb(string id) =>
             catalog.TryGetValue(id, out var item) ? LabelLayer.LoadImage(Path.Combine(settings.DataPath, item.Image)) : null;
 
+        // Fork: the price check window of an item text as a picture - a check without the game
+        // (FORK.md): poe2pricer --fork-price-check <item.txt> <league> <out.png>.
+        if (args.Length == 4 && args[0] == "--fork-price-check")
+            return Poe2Pricer.App.Fork.PriceCheckRender.Run(args[1], args[2], args[3]);
         if (args.Length == 2 && args[0] == "--render-settings")
         {
             // POE2PRICER_LANGUAGE: the window in that language (the picture of a language pack).
@@ -394,7 +398,8 @@ public static class Program
         }
         Bind(settings);
         // Fork: the fork's settings saved - the keys are bound anew, the program's and the fork's.
-        using var forkPart = fork = new Poe2Pricer.App.Fork.ForkRuntime(keys, FileLog.Write, () => Bind(savedSettings));
+        using var forkPart = fork = new Poe2Pricer.App.Fork.ForkRuntime(keys, FileLog.Write, () => Bind(savedSettings), app.Dispatcher,
+            () => screen.InFront && !KeyBox.Listening, () => prices.Ready?.League, text => tray.Notify(text));
         forkPart.Bind();
         // "Mit Windows starten": the entry follows the setting — now, where an entry naming
         // another place is set right, and whenever the settings are saved.

@@ -15,8 +15,15 @@ static class ChatSender
 
     private const int Pause = 120, ReadBy = 150;
 
+    private static int busy;
+
+    // True from the moment a command goes to the clipboard until the old text is back: what
+    // ChatSender writes is no item the price check should take.
+    public static bool Busy => Volatile.Read(ref busy) > 0;
+
     public static async Task SendAsync(string text, Action<string> log)
     {
+        Interlocked.Increment(ref busy);
         try
         {
             var before = ClipboardText.Get();
@@ -40,6 +47,29 @@ static class ChatSender
         catch (Exception e)
         {
             log($"Fork: the chat command \"{text}\" was not sent: {e.Message}");
+        }
+        finally
+        {
+            Interlocked.Decrement(ref busy);
+        }
+    }
+
+    // Ctrl+C to the game: the item under the cursor goes to the clipboard. What the price
+    // check's key combination does when it is not Ctrl+C itself - the hook swallows the
+    // combination, so the copy is given to the game here.
+    public static void Copy(Action<string> log)
+    {
+        try
+        {
+            foreach (var modifier in Modifiers)
+                Key(modifier, up: true);
+            Key(0x11, up: false);
+            Tap(0x43);
+            Key(0x11, up: true);
+        }
+        catch (Exception e)
+        {
+            log($"Fork: the item was not copied: {e.Message}");
         }
     }
 

@@ -1,0 +1,208 @@
+using System.IO;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Poe2Pricer.Core.Fork;
+using Poe2Pricer.Core.PriceCheck;
+using Poe2Pricer.Ui;
+using Poe2Pricer.Ui.Fork;
+
+namespace Poe2Pricer.App.Fork;
+
+// Fork: the price check while the program runs (FORK.md). The item comes from the clipboard.
+// Ctrl+C - the key set by default - is the game's own copy of the item under the cursor: it
+// is watched for while the game is in front. Any other combination is bound on the hook,
+// which swallows it; then the item under the cursor is copied for the game, and the watch
+// takes it the same way. The same item taken again closes the window; so does Esc in the game.
+sealed class PriceCheckFlow : IDisposable
+{
+    // How often the clipboard and the Esc key are looked at.
+    private const int WatchEvery = 30;
+
+    private const uint EscapeKey = 0x1B;
+
+    private readonly Dispatcher ui;
+    private readonly Func<bool> inGame;
+    private readonly Func<string?> league;
+    private readonly Action<string> tell;
+    private readonly Action<string> log;
+    private readonly PriceCheckClient client;
+    private readonly CancellationTokenSource stop = new();
+    private readonly PriceCheckWindow window = new();
+    private string shownText = "";
+    private bool escapeWas;
+
+    public PriceCheckFlow(Dispatcher ui, Func<bool> inGame, Func<string?> league, Action<string> tell, Action<string> log)
+    {
+        this.ui = ui;
+        this.inGame = inGame;
+        this.league = league;
+        this.tell = tell;
+        this.log = log;
+        client = new PriceCheckClient(log);
+        new Thread(Watch) { IsBackground = true, Name = "Fork price check" }.Start();
+    }
+
+    // The key combination set for the price check, when it copies the item itself.
+    public void Bind(KeyboardHook keys, ForkSettings settings)
+    {
+        if (Listens(settings.PriceCheckKey))
+            return;
+        try
+        {
+            keys.Bind(settings.PriceCheckKey, () => ChatSender.Copy(log));
+        }
+        catch (Exception e) when (HotKey.Unreadable(e))
+        {
+            log($"Fork: the key \"{settings.PriceCheckKey}\" of the price check cannot be read; it is not bound.");
+        }
+    }
+
+    // Ctrl+C: the game copies by itself when the user presses it - nothing is bound, the
+    // clipboard is listened to.
+    internal static bool Listens(string key)
+    {
+        try
+        {
+            return HotKey.Parse(key) is { Ctrl: true, Alt: false, Shift: false, Key: Key.C };
+        }
+        catch (Exception e) when (HotKey.Unreadable(e))
+        {
+            return false;
+        }
+    }
+
+    // Whether a clipboard text is an item at all: the price check starts from such a text only.
+    internal static bool IsItem(string text) => text.StartsWith("Item Class:", StringComparison.Ordinal) || text.StartsWith("Rarity:", StringComparison.Ordinal);
+
+    private void Watch()
+    {
+        uint sequence = 0;
+        var fresh = true;
+        while (!stop.IsCancellationRequested)
+        {
+            try
+            {
+                if (inGame())
+                {
+                    var now = GetClipboardSequenceNumber();
+                    // What lies on the clipboard when the game comes in front is not taken:
+                    // only a copy made in the game is.
+                    if (fresh)
+                    {
+                        sequence = now;
+                        fresh = false;
+                    }
+                    else if (now != sequence)
+                    {
+                        sequence = now;
+                        if (!ChatSender.Busy && ClipboardText.Get() is { Length: > 0 } text && IsItem(text))
+                            ui.InvokeAsync(() => Taken(text));
+                    }
+                    var escape = (GetAsyncKeyState(EscapeKey) & 0x8000) != 0;
+                    if (escape && !escapeWas)
+                        ui.InvokeAsync(window.CloseIt);
+                    escapeWas = escape;
+                }
+                else
+                {
+                    fresh = true;
+                    escapeWas = false;
+                }
+                Thread.Sleep(WatchEvery);
+            }
+            catch (Exception e)
+            {
+                log($"Fork: the price check's watch: {e.Message}");
+                Thread.Sleep(1000);
+            }
+        }
+    }
+
+    // On the program's thread: the item is priced, or the window showing it is closed.
+    private void Taken(string text)
+    {
+        if (window.IsOpen && text == shownText)
+        {
+            window.CloseIt();
+            return;
+        }
+        var item = ClipboardItemParser.Parse(text);
+        if (item is null || item.Unidentified)
+            return;
+        _ = ShowAsync(item, text);
+    }
+
+    private async Task ShowAsync(ClipboardItem item, string text)
+    {
+        PriceCheckModel model;
+        try
+        {
+            var settings = ForkSettings.Load(out _);
+            model = new PriceCheckModel
+            {
+                Item = item,
+                Stats = await client.StatsAsync(),
+                League = () => league() ?? "",
+                Search = (rows, token) => SearchAsync(item, rows, token),
+            };
+            model.PropertyChanged += (_, change) =>
+            {
+                // The tolerance the user typed is the one of the next price check.
+                if (change.PropertyName == nameof(PriceCheckModel.Range) && int.TryParse(model.Range.Trim(), out var percent) && percent != settings.SearchRange)
+                {
+                    settings.SearchRange = Math.Clamp(percent, 0, 90);
+                    settings.Save(tell: false);
+                }
+            };
+            model.WhisperAsked += message =>
+            {
+                // The whisper goes to the game: the window gives way.
+                window.CloseIt();
+                _ = ChatSender.SendAsync(message, log);
+            };
+            model.CloseAsked += window.CloseIt;
+            model.Open(settings.SearchRange);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            log($"Fork: the price check found no stat texts: {e.Message}");
+            tell(ForkTexts.Get("PcNoStats", e.Message));
+            return;
+        }
+        shownText = text;
+        GetCursorPos(out var cursor);
+        window.ShowFor(model, new Point(cursor.X, cursor.Y));
+    }
+
+    private async Task<PriceSearch> SearchAsync(ClipboardItem item, IReadOnlyList<StatRow> rows, CancellationToken token)
+    {
+        if (league() is not { Length: > 0 } name)
+            return PriceSearch.Refused(ForkTexts.Get("PcNoLeague"));
+        return await client.SearchAsync(name, StatRules.Query(item, rows), token);
+    }
+
+    public void Dispose()
+    {
+        stop.Cancel();
+        client.Dispose();
+        window.Close();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X, Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetClipboardSequenceNumber();
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(uint key);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+}

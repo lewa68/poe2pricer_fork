@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Poe2Pricer.Core;
@@ -28,8 +29,13 @@ public sealed class ChatCommandModel : ObservableObject
 // at once (ForkSettings.Changed).
 public sealed class ForkTabModel : ObservableObject
 {
+    // The tolerance of the price check: a whole number in this range, in percent.
+    public const int LeastRange = 0, MostRange = 90;
+
     private readonly ForkSettings stored;
     private readonly HotKey[] takenByProgram;
+    private string priceCheckKey;
+    private string searchRange;
     private string problem = "";
     private bool saved;
 
@@ -39,13 +45,15 @@ public sealed class ForkTabModel : ObservableObject
     public IRelayCommand<ChatCommandModel> RemoveCommand { get; }
     public IRelayCommand SaveCommand { get; }
 
-    // Settings is the program's own: the keys it has taken do not work for a chat command,
+    // Settings is the program's own: the keys it has taken do not work for the fork either,
     // its hook keeps the first binding of a key and drops the rest.
     public ForkTabModel(ForkSettings settings, Settings program, string? fileProblem = null)
     {
         stored = settings;
         takenByProgram = [.. new[] { program.ToggleKey, program.DiagnoseKey, program.ExactKey }.Select(Read).OfType<HotKey>().Distinct()];
         Commands = [.. settings.ChatCommands.Select(c => new ChatCommandModel(c.Text, Shown(c.Key)))];
+        priceCheckKey = Shown(settings.PriceCheckKey);
+        searchRange = settings.SearchRange.ToString(CultureInfo.InvariantCulture);
         AddCommand = new RelayCommand(() => Commands.Add(new ChatCommandModel("", "")));
         RemoveCommand = new RelayCommand<ChatCommandModel>(row =>
         {
@@ -67,6 +75,28 @@ public sealed class ForkTabModel : ObservableObject
             problem = ForkTexts.Get("ProblemFile", fileProblem);
     }
 
+    // The key combination of the price check, as its field shows it.
+    public string PriceCheckKey
+    {
+        get => priceCheckKey;
+        set
+        {
+            if (SetProperty(ref priceCheckKey, value))
+                Changed();
+        }
+    }
+
+    // The tolerance of the price check in percent, as its field shows it.
+    public string SearchRange
+    {
+        get => searchRange;
+        set
+        {
+            if (SetProperty(ref searchRange, value))
+                Changed();
+        }
+    }
+
     public string Problem
     {
         get => problem;
@@ -80,7 +110,7 @@ public sealed class ForkTabModel : ObservableObject
     }
 
     // The settings as the fields hold them; null and Problem set when a field does not hold
-    // what works. What the tab does not show (the price check's settings) stays as it was read.
+    // what works.
     public ForkSettings? Collect()
     {
         var commands = new List<ChatCommand>();
@@ -97,7 +127,16 @@ public sealed class ForkTabModel : ObservableObject
                 return Refused(ForkTexts.Get("ProblemKeyTaken", shown));
             commands.Add(new ChatCommand(key.Stored, text));
         }
+        var priceShown = PriceCheckKey.Trim();
+        if (Read(priceShown) is not { } priceKey)
+            return Refused(ForkTexts.Get("ProblemKeyPrice"));
+        if (!taken.Add(priceKey))
+            return Refused(ForkTexts.Get("ProblemKeyTaken", priceShown));
+        if (!int.TryParse(SearchRange.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var range) || range < LeastRange || range > MostRange)
+            return Refused(ForkTexts.Get("ProblemRange"));
         stored.ChatCommands = commands;
+        stored.PriceCheckKey = priceKey.Stored;
+        stored.SearchRange = range;
         return stored;
     }
 

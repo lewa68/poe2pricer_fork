@@ -34,15 +34,33 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <DockPanel Margin="0,8,0,0" LastChildFill="True">
-          <Button DockPanel.Dock="Left" Content="{fork:ForkText AddCommand}" Command="{Binding AddCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}" Margin="0"/>
-          <Button DockPanel.Dock="Left" Content="{views:Text Save}" Command="{Binding SaveCommand}" Style="{StaticResource SaveButton}"/>
-          <!-- Green "saved" until the next change; what "Save" refused, in red, until then. -->
-          <TextBlock DockPanel.Dock="Left" Text="{fork:ForkText Saved}" Foreground="{StaticResource Ok}" VerticalAlignment="Center" Margin="10,0,0,0"
-                     Visibility="{Binding Saved, Converter={StaticResource Visible}}"/>
-          <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Warning}" TextWrapping="Wrap" MaxWidth="380" VerticalAlignment="Center" Margin="10,0,0,0"/>
-        </DockPanel>
+        <Button Content="{fork:ForkText AddCommand}" Command="{Binding AddCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}" Margin="0,6,0,0" HorizontalAlignment="Left"/>
       </StackPanel>
     </GroupBox>
+
+    <GroupBox Header="{fork:ForkText GroupPriceCheck}" Style="{StaticResource Section}" Width="700" HorizontalAlignment="Left">
+      <StackPanel>
+        <TextBlock Text="{fork:ForkText TipPriceCheckKey}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+        <StackPanel Style="{StaticResource Row}">
+          <TextBlock Text="{fork:ForkText PriceCheckKey}" Style="{StaticResource RowCaption}"/>
+          <views:KeyBox Width="158" Text="{Binding PriceCheckKey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Input}"/>
+          <ContentControl Style="{StaticResource InfoIcon}" ToolTip="{fork:ForkText TipPriceCheckKey}"/>
+        </StackPanel>
+        <StackPanel Style="{StaticResource Row}">
+          <TextBlock Text="{fork:ForkText SearchRange}" Style="{StaticResource RowCaption}"/>
+          <TextBox Width="70" MaxLength="2" Text="{Binding SearchRange, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Input}"/>
+          <ContentControl Style="{StaticResource InfoIcon}" ToolTip="{fork:ForkText TipSearchRange}"/>
+        </StackPanel>
+      </StackPanel>
+    </GroupBox>
+
+    <!-- "Save" for the whole tab; green "saved" until the next change; what "Save" refused,
+         in red, until then. -->
+    <DockPanel Margin="0,2,0,0" LastChildFill="True">
+      <Button DockPanel.Dock="Left" Content="{views:Text Save}" Command="{Binding SaveCommand}" Style="{StaticResource SaveButton}" Margin="0"/>
+      <TextBlock DockPanel.Dock="Left" Text="{fork:ForkText Saved}" Foreground="{StaticResource Ok}" VerticalAlignment="Center" Margin="10,0,0,0"
+                 Visibility="{Binding Saved, Converter={StaticResource Visible}}"/>
+      <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Warning}" TextWrapping="Wrap" MaxWidth="480" VerticalAlignment="Center" Margin="10,0,0,0"/>
+    </DockPanel>
   </StackPanel>
 </UserControl>

@@ -1,0 +1,57 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Poe2Pricer.Core.PriceCheck;
+using Poe2Pricer.Ui.Fork;
+
+namespace Poe2Pricer.App.Fork;
+
+// Fork: the price check window of an item text as a picture - a check without the game
+// (FORK.md): poe2pricer --fork-price-check <item.txt> <league> <out.png> (FORK_RANGE=<percent>
+// for another tolerance). What the game puts on the clipboard stands in the file; the trade
+// site is asked for real. What came of it is written beside the picture, in <out.png>.txt.
+static class PriceCheckRender
+{
+    public static int Run(string itemFile, string league, string picture)
+    {
+        var item = ClipboardItemParser.Parse(File.ReadAllText(itemFile))
+            ?? throw new InvalidDataException($"Fork: {itemFile} is not the text of an item the price check can use.");
+        using var client = new PriceCheckClient(FileLog.Write);
+        var stats = client.StatsAsync().GetAwaiter().GetResult();
+        var model = new PriceCheckModel
+        {
+            Item = item,
+            Stats = stats,
+            League = () => league,
+            Search = (rows, token) => client.SearchAsync(league, StatRules.Query(item, rows), token),
+        };
+        model.Open(int.TryParse(Environment.GetEnvironmentVariable("FORK_RANGE"), out var range) ? range : 10);
+        var window = new PriceCheckWindow();
+        window.ShowFor(model, new Point(40, 40));
+        try
+        {
+            model.SearchAsync().GetAwaiter().GetResult();
+            window.UpdateLayout();
+            var width = (int)Math.Ceiling(window.ActualWidth);
+            var height = (int)Math.Ceiling(window.ActualHeight);
+            var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render((Visual)window.Content);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var stream = File.Create(picture))
+                encoder.Save(stream);
+            var lines = new List<string> { model.Title, model.About, model.Damage, model.Status };
+            foreach (var row in model.Rows)
+                lines.Add($"row   {(row.Selected ? "on " : "off")} {row.Source,-9} [{PriceCheckRow.Number(row.Min) ?? 0:0.##}..{PriceCheckRow.Number(row.Max) ?? 0:0.##}] {row.Text}  {string.Join("|", row.Stat.Ids)}");
+            foreach (var row in model.Listings)
+                lines.Add($"sale  {row.Price} | {row.Whom} | {row.What} | {row.Listing.Whisper}");
+            File.WriteAllLines(picture + ".txt", lines);
+        }
+        finally
+        {
+            window.Close();
+        }
+        return 0;
+    }
+}

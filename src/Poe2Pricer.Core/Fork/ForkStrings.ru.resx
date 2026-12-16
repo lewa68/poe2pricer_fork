@@ -48,4 +48,103 @@
   <data name="ProblemKeyTaken" xml:space="preserve">
     <value>Клавиша {0} занята: другой строкой или другой функцией программы.</value>
   </data>
+  <data name="GroupPriceCheck" xml:space="preserve">
+    <value>Прайс-чек предметов</value>
+  </data>
+  <data name="PriceCheckKey" xml:space="preserve">
+    <value>Сочетание клавиш</value>
+  </data>
+  <data name="TipPriceCheckKey" xml:space="preserve">
+    <value>Наведите на предмет в игре и нажмите его: предмет берётся из буфера обмена и открывается окно прайс-чека. Ctrl+C слушает то, что вы копируете сами; любое другое сочетание само копирует предмет под курсором.</value>
+  </data>
+  <data name="SearchRange" xml:space="preserve">
+    <value>Допуск, %</value>
+  </data>
+  <data name="TipSearchRange" xml:space="preserve">
+    <value>Насколько значения найденных объявлений могут отличаться от значений предмета, в процентах.</value>
+  </data>
+  <data name="ProblemRange" xml:space="preserve">
+    <value>Допуск — целое число от 0 до 90.</value>
+  </data>
+  <data name="ProblemKeyPrice" xml:space="preserve">
+    <value>Клавиша прайс-чека не читается: щёлкните её поле и нажмите сочетание.</value>
+  </data>
+  <data name="PcTitle" xml:space="preserve">
+    <value>Прайс-чек предмета</value>
+  </data>
+  <data name="PcLevel" xml:space="preserve">
+    <value>уровень предмета {0}</value>
+  </data>
+  <data name="PcQuality" xml:space="preserve">
+    <value>качество {0}%</value>
+  </data>
+  <data name="PcFailed" xml:space="preserve">
+    <value>Торговый сайт не ответил ({0}).</value>
+  </data>
+  <data name="PcAboutSockets" xml:space="preserve">
+    <value>гнёзд: {0}</value>
+  </data>
+  <data name="PcCorrupted" xml:space="preserve">
+    <value>осквернено</value>
+  </data>
+  <data name="PcDps" xml:space="preserve">
+    <value>Физ. УВС {0} · элем. УВС {1} · общий УВС {2}</value>
+  </data>
+  <data name="PcPresetPseudo" xml:space="preserve">
+    <value>Псевдо</value>
+  </data>
+  <data name="PcPresetBase" xml:space="preserve">
+    <value>Базовый предмет</value>
+  </data>
+  <data name="PcSearch" xml:space="preserve">
+    <value>Проверить цены</value>
+  </data>
+  <data name="PcTradeSite" xml:space="preserve">
+    <value>Торговый сайт</value>
+  </data>
+  <data name="PcSearching" xml:space="preserve">
+    <value>Ищу…</value>
+  </data>
+  <data name="PcListings" xml:space="preserve">
+    <value>Подходит объявлений: {0}; показаны самые дешёвые — {1}</value>
+  </data>
+  <data name="PcNoListings" xml:space="preserve">
+    <value>По таким параметрам объявлений нет.</value>
+  </data>
+  <data name="PcNoLeague" xml:space="preserve">
+    <value>Лига ещё не известна: загружаются цены с poe.ninja.</value>
+  </data>
+  <data name="PcNoStats" xml:space="preserve">
+    <value>Не удалось получить список характеристик с торгового сайта ({0}). Он будет запрошен при следующем прайс-чеке.</value>
+  </data>
+  <data name="PcColumnSearch" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="PcColumnMin" xml:space="preserve">
+    <value>от</value>
+  </data>
+  <data name="PcColumnMax" xml:space="preserve">
+    <value>до</value>
+  </data>
+  <data name="PcNotSearchable" xml:space="preserve">
+    <value>Торговый сайт не знает такой текст; в поиск он не входит.</value>
+  </data>
+  <data name="PcClose" xml:space="preserve">
+    <value>Закрыть (Esc)</value>
+  </data>
+  <data name="PcWhisper" xml:space="preserve">
+    <value>Написать</value>
+  </data>
+  <data name="PcOnline" xml:space="preserve">
+    <value>в сети</value>
+  </data>
+  <data name="PcOffline" xml:space="preserve">
+    <value>не в сети</value>
+  </data>
+  <data name="PcNoPrice" xml:space="preserve">
+    <value>без цены</value>
+  </data>
+  <data name="PcTipWhisper" xml:space="preserve">
+    <value>Пишет сообщение торгового сайта для этого объявления в чат игры</value>
+  </data>
 </root>

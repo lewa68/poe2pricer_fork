@@ -48,4 +48,103 @@
   <data name="ProblemKeyTaken" xml:space="preserve">
     <value>The key {0} is taken: by another row or by another function of the program.</value>
   </data>
+  <data name="GroupPriceCheck" xml:space="preserve">
+    <value>Item price check</value>
+  </data>
+  <data name="PriceCheckKey" xml:space="preserve">
+    <value>Key combination</value>
+  </data>
+  <data name="TipPriceCheckKey" xml:space="preserve">
+    <value>Hover an item in the game and press it: the item is taken from the clipboard and the price check window opens. Ctrl+C listens for what you copy yourself; any other combination copies the item under the cursor for you.</value>
+  </data>
+  <data name="SearchRange" xml:space="preserve">
+    <value>Tolerance, %</value>
+  </data>
+  <data name="TipSearchRange" xml:space="preserve">
+    <value>How far the values of the listings found may lie from the item's, in percent.</value>
+  </data>
+  <data name="ProblemRange" xml:space="preserve">
+    <value>The tolerance is a whole number from 0 to 90.</value>
+  </data>
+  <data name="ProblemKeyPrice" xml:space="preserve">
+    <value>The key of the price check cannot be read: click its field and press the combination.</value>
+  </data>
+  <data name="PcTitle" xml:space="preserve">
+    <value>Item price check</value>
+  </data>
+  <data name="PcLevel" xml:space="preserve">
+    <value>item level {0}</value>
+  </data>
+  <data name="PcQuality" xml:space="preserve">
+    <value>quality {0}%</value>
+  </data>
+  <data name="PcFailed" xml:space="preserve">
+    <value>The trade site did not answer ({0}).</value>
+  </data>
+  <data name="PcAboutSockets" xml:space="preserve">
+    <value>{0} socket(s)</value>
+  </data>
+  <data name="PcCorrupted" xml:space="preserve">
+    <value>corrupted</value>
+  </data>
+  <data name="PcDps" xml:space="preserve">
+    <value>Physical DPS {0} · elemental DPS {1} · total DPS {2}</value>
+  </data>
+  <data name="PcPresetPseudo" xml:space="preserve">
+    <value>Pseudo</value>
+  </data>
+  <data name="PcPresetBase" xml:space="preserve">
+    <value>Base item</value>
+  </data>
+  <data name="PcSearch" xml:space="preserve">
+    <value>Check prices</value>
+  </data>
+  <data name="PcTradeSite" xml:space="preserve">
+    <value>Trade site</value>
+  </data>
+  <data name="PcSearching" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="PcListings" xml:space="preserve">
+    <value>{0} listings match; the cheapest {1} are shown</value>
+  </data>
+  <data name="PcNoListings" xml:space="preserve">
+    <value>No listing matches these settings.</value>
+  </data>
+  <data name="PcNoLeague" xml:space="preserve">
+    <value>The league is not known yet: the prices from poe.ninja are still loading.</value>
+  </data>
+  <data name="PcNoStats" xml:space="preserve">
+    <value>The trade site's stat list could not be read ({0}). It is asked for again at the next price check.</value>
+  </data>
+  <data name="PcColumnSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="PcColumnMin" xml:space="preserve">
+    <value>from</value>
+  </data>
+  <data name="PcColumnMax" xml:space="preserve">
+    <value>to</value>
+  </data>
+  <data name="PcNotSearchable" xml:space="preserve">
+    <value>The trade site does not know this text; it does not go into the search.</value>
+  </data>
+  <data name="PcClose" xml:space="preserve">
+    <value>Close (Esc)</value>
+  </data>
+  <data name="PcWhisper" xml:space="preserve">
+    <value>Whisper</value>
+  </data>
+  <data name="PcOnline" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="PcOffline" xml:space="preserve">
+    <value>offline</value>
+  </data>
+  <data name="PcNoPrice" xml:space="preserve">
+    <value>no price</value>
+  </data>
+  <data name="PcTipWhisper" xml:space="preserve">
+    <value>Writes the trade site's message for this listing into the game's chat</value>
+  </data>
 </root>
