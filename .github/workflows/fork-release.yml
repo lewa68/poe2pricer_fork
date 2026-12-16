@@ -4,11 +4,12 @@ name: Fork release
 # and update package, and SHA256 sums — the files of upstream's release workflow, for this fork
 # and published at once, because the program's updater reads published releases.
 #
-# The version is upstream's version from Directory.Build.props with a fourth part, the number
-# of this fork's build of that upstream version (scripts/fork-version.ps1): upstream 1.6.0
-# gives 1.6.0.1, 1.6.0.2, ..., upstream's next release gives 1.6.1.1. Every fork build sorts
-# above the upstream release it is made from and below the next one: an installed copy of the
-# upstream program takes the fork as an update, and a fork copy takes the next fork build.
+# The version is upstream's version from Directory.Build.props with the last part raised
+# (scripts/fork-version.ps1; Velopack's packer takes three numbers): upstream 1.6.0 gives
+# 1.6.1, then 1.6.2; upstream's next release, 1.6.1, gives 1.6.3. Every fork release sorts
+# above the upstream release it is made from and above the fork release before it: an
+# installed copy of the upstream program takes the fork as an update, and a fork copy takes
+# the next fork release.
 #
 # Runs on every push to main, by hand, and from the sync workflow after it merged upstream.
 
