@@ -9,7 +9,9 @@ namespace Poe2Pricer.Core.Market;
 // and version as its user agent and nothing else.
 public sealed class UpdateCheck : IDisposable
 {
-    public const string Repository = "saxe78/poe2pricer";
+    // Fork: the releases of the fork (FORK.md); the program of the fork updates from them,
+    // and never from upstream's, whose builds lack the fork's features.
+    public const string Repository = "lewa68/poe2pricer_fork";
     public const string RepositoryPage = "https://github.com/" + Repository;
     public const string ReleasesPage = RepositoryPage + "/releases";
 

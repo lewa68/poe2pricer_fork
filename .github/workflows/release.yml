@@ -17,6 +17,9 @@ permissions:
 
 jobs:
   release:
+    # Fork: upstream's release runs in upstream's repository only. The tags of this fork are
+    # made by fork-release.yml, which builds and publishes them itself (FORK.md).
+    if: github.repository == 'saxe78/poe2pricer'
     runs-on: windows-2025
     env:
       TAG: ${{ github.ref_name }}

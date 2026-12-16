@@ -1,0 +1,130 @@
+name: Fork release
+
+# Builds, tests and publishes a fork release from main: the two zips, the Velopack installer
+# and update package, and SHA256 sums — the files of upstream's release workflow, for this fork
+# and published at once, because the program's updater reads published releases.
+#
+# The version is upstream's version from Directory.Build.props with a fourth part, the number
+# of this fork's build of that upstream version (scripts/fork-version.ps1): upstream 1.6.0
+# gives 1.6.0.1, 1.6.0.2, ..., upstream's next release gives 1.6.1.1. Every fork build sorts
+# above the upstream release it is made from and below the next one: an installed copy of the
+# upstream program takes the fork as an update, and a fork copy takes the next fork build.
+#
+# Runs on every push to main, by hand, and from the sync workflow after it merged upstream.
+
+on:
+  push:
+    branches: ['main']
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time: the build number counts the tags that exist.
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2025
+    env:
+      # Velopack's packer; the same version as the Velopack package in Poe2Pricer.App.csproj.
+      VPK_VERSION: 1.2.161
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every commit and tag: the build number counts the fork's tags.
+          fetch-depth: 0
+          # The token with write access is not left in .git/config while the build runs the
+          # packages' own build steps (as in upstream's workflow).
+          persist-credentials: false
+      # The SDK version from global.json, with the package versions and hashes of the
+      # packages.lock.json files (restored in locked mode below, which fails instead of taking
+      # another version).
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Version
+        shell: pwsh
+        run: ./.github/scripts/fork-version.ps1
+
+      - name: Build and tests
+        shell: pwsh
+        run: |
+          dotnet build src/Poe2Pricer.App -c Release "-p:Version=$env:FORK_VERSION" -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project tests/Poe2Pricer.Check -c Release "-p:Version=$env:FORK_VERSION" -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish src/Poe2Pricer.App -c Release -o out/fd "-p:Version=$env:FORK_VERSION" -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet publish src/Poe2Pricer.App -c Release -r win-x64 --self-contained true -o out/sc "-p:Version=$env:FORK_VERSION" -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # OpenCvSharp's runtime package can bring an FFmpeg wrapper the program does not use.
+          $ffmpeg = Get-ChildItem out -Recurse -File | Where-Object Name -match 'ffmpeg'
+          if ($ffmpeg) { throw "FFmpeg wrapper in the publish: $($ffmpeg.FullName)" }
+
+      - name: Zips
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          foreach ($pair in @(@('sc', "poe2pricer-$env:FORK_VERSION-win-x64.zip"), @('fd', "poe2pricer-$env:FORK_VERSION-win-x64-framework-dependent.zip"))) {
+            # Everything inside a folder poe2pricer/, as the zips have always been.
+            Remove-Item stage -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory stage | Out-Null
+            Copy-Item "out/$($pair[0])" stage/poe2pricer -Recurse
+            Compress-Archive -Path stage/poe2pricer -DestinationPath "dist/$($pair[1])"
+          }
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version $env:VPK_VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The same packId as upstream's installer: the setup knows an installed upstream copy
+          # as the same program and updates it in place, settings kept.
+          vpk pack --packId poe2pricer-app --packVersion $env:FORK_VERSION --packDir out/sc --runtime win-x64 --channel win `
+            --mainExe poe2pricer.exe --packTitle poe2pricer --packAuthors lewa68 --icon assets/poe2pricer.ico `
+            --shortcuts StartMenuRoot --noPortable --outputDir installer
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item installer/* dist/
+
+      - name: SHA256 sums
+        shell: pwsh
+        run: |
+          $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          }
+          # Unix line ends: "sha256sum -c SHA256SUMS.txt" reads the file as it is.
+          [IO.File]::WriteAllText((Join-Path $PWD 'dist/SHA256SUMS.txt'), ($sums -join "`n") + "`n")
+          # In the public log as well, not only in the release.
+          $sums | Write-Output
+
+      - name: Release notes
+        shell: pwsh
+        run: ./.github/scripts/fork-notes.ps1 -Version $env:FORK_VERSION
+
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:FORK_VERSION"
+          $title = "poe2pricer $env:FORK_VERSION"
+          $files = (Get-ChildItem dist -File).FullName
+          # A run that made the tag and failed while uploading leaves a release without its
+          # files: a later run puts them there instead of failing on the tag.
+          if (gh release view $tag --json tagName 2>$null) {
+            gh release upload $tag $files --clobber
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            gh release edit $tag --title $title --notes-file notes.md --latest
+          } else {
+            gh release create $tag $files --title $title --notes-file notes.md --latest
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

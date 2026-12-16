@@ -1,0 +1,122 @@
+name: Fork sync (upstream)
+
+# Keeps this fork up to date with saxe78/poe2pricer (FORK.md, "Sync with upstream"): four
+# times a day upstream's main is merged into this fork's main (scripts/fork-sync.ps1).
+#
+# - A merge that goes cleanly is built and tested first and pushed only when that passes; the
+#   push makes the release (fork-release.yml), which every installed fork copy then offers.
+# - A merge with conflicts, or one whose build fails, is dropped again: nothing is pushed and
+#   no release is made, installed copies keep the last fork release, and one issue with the
+#   label upstream-sync says what needs a hand (scripts/fork-issue.ps1).
+#
+# Upstream moves main only with a release, so most runs have nothing to merge.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPOSITORY: saxe78/poe2pricer
+
+jobs:
+  sync:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # The whole history: whether upstream is in already is asked of it.
+          fetch-depth: 0
+          # The token with write access is not left in .git/config; the push names it itself.
+          persist-credentials: false
+      - name: Git identity
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Merge upstream
+        id: merge
+        shell: pwsh
+        run: ./.github/scripts/fork-sync.ps1
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        if: steps.merge.outputs.state == 'merged'
+        with:
+          global-json-file: global.json
+
+      # The merged tree is built and tested before it is pushed: a fork change that upstream
+      # broke must not reach the release.
+      - name: Build and tests of the merge
+        id: build
+        if: steps.merge.outputs.state == 'merged'
+        shell: pwsh
+        run: |
+          dotnet build src/Poe2Pricer.App -c Release -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project tests/Poe2Pricer.Check -c Release -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # The issue texts are made by scripts/fork-issue-text.ps1: a PowerShell here-string
+      # cannot stand in a YAML block with its closing mark at the line's start.
+      - name: Tell of a conflict
+        if: steps.merge.outputs.state == 'conflict'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Through the environment: the list has several lines, a subject may hold quotes.
+          KIND: conflict
+          CONFLICTS: ${{ steps.merge.outputs.conflicts }}
+          UPSTREAM_SHORT: ${{ steps.merge.outputs.upstream-short }}
+          UPSTREAM_SUBJECT: ${{ steps.merge.outputs.upstream }}
+        run: |
+          ./.github/scripts/fork-issue-text.ps1 -Kind conflict -Out issue.md
+          ./.github/scripts/fork-issue.ps1 -Title 'Upstream sync: a merge needs a hand' -BodyFile issue.md
+
+      - name: Tell of a build that broke
+        if: failure() && steps.build.outcome == 'failure'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_SHORT: ${{ steps.merge.outputs.upstream-short }}
+          UPSTREAM_SUBJECT: ${{ steps.merge.outputs.upstream }}
+        run: |
+          ./.github/scripts/fork-issue-text.ps1 -Kind broken -Out issue.md
+          ./.github/scripts/fork-issue.ps1 -Title 'Upstream sync: the merged tree does not build' -BodyFile issue.md
+
+      # The token names itself here and is written nowhere else (persist-credentials is off).
+      - name: Push
+        if: steps.merge.outputs.push == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push "https://x-access-token:${env:GH_TOKEN}@github.com/${env:GITHUB_REPOSITORY}.git" HEAD:main
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # A push made with the workflow's token starts no workflow by itself.
+      - name: Release
+        if: steps.merge.outputs.state == 'merged'
+        uses: ./.github/workflows/fork-release.yml
+
+      - name: Close the issue of a sync that needed a hand
+        if: steps.merge.outputs.state == 'merged'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_SHORT: ${{ steps.merge.outputs.upstream-short }}
+          UPSTREAM_SUBJECT: ${{ steps.merge.outputs.upstream }}
+        run: |
+          $open = gh issue list --label upstream-sync --state open --json number --jq '.[0].number'
+          if ($open) {
+            gh issue close $open --comment "Upstream/main is merged, built and released: $env:UPSTREAM_SHORT $env:UPSTREAM_SUBJECT."
+          }

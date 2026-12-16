@@ -1,0 +1,27 @@
+name: Fork check
+
+# Every push to a branch but main: build and tests, no release. A fork change is tried on a
+# branch and reaches main — and so the release — only when this passes there.
+
+on:
+  push:
+    branches-ignore: ['main']
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+      - name: Build and tests
+        shell: pwsh
+        run: |
+          dotnet build src/Poe2Pricer.App -c Release -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project tests/Poe2Pricer.Check -c Release -p:RestoreLockedMode=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
