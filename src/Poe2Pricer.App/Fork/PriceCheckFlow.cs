@@ -15,11 +15,17 @@ namespace Poe2Pricer.App.Fork;
 // Ctrl+C - the key set by default - is the game's own copy of the item under the cursor: it
 // is watched for while the game is in front. Any other combination is bound on the hook,
 // which swallows it; then the item under the cursor is copied for the game, and the watch
-// takes it the same way. The same item taken again closes the window; so does Esc in the game.
+// takes only that copy (a plain Ctrl+C pressed in the game is not the price check's key any
+// more and stays the game's own). The same item taken again closes the window; so does Esc
+// in the game.
 sealed class PriceCheckFlow : IDisposable
 {
     // How often the clipboard and the Esc key are looked at.
     private const int WatchEvery = 30;
+
+    // How long after the bound combination made the game copy its item the clipboard is
+    // taken as the price check's own copy.
+    private const int CopyWindow = 1500;
 
     private const uint EscapeKey = 0x1B;
 
@@ -33,6 +39,8 @@ sealed class PriceCheckFlow : IDisposable
     private readonly PriceCheckWindow window = new();
     private string shownText = "";
     private bool escapeWas;
+    private volatile bool listenAnyCopy = true;
+    private long armedUntil;
 
     public PriceCheckFlow(Dispatcher ui, Func<bool> inGame, Func<string?> league, Action<string> tell, Action<string> log)
     {
@@ -48,16 +56,27 @@ sealed class PriceCheckFlow : IDisposable
     // The key combination set for the price check, when it copies the item itself.
     public void Bind(KeyboardHook keys, ForkSettings settings)
     {
-        if (Listens(settings.PriceCheckKey))
+        var listens = Listens(settings.PriceCheckKey);
+        listenAnyCopy = listens;
+        if (listens)
             return;
         try
         {
-            keys.Bind(settings.PriceCheckKey, () => ChatSender.Copy(log));
+            keys.Bind(settings.PriceCheckKey, CopyForPriceCheck);
         }
         catch (Exception e) when (HotKey.Unreadable(e))
         {
             log($"Fork: the key \"{settings.PriceCheckKey}\" of the price check cannot be read; it is not bound.");
         }
+    }
+
+    // The bound combination: the game copies the item under the cursor for the price check,
+    // and only that copy (within CopyWindow) is taken from the clipboard.
+    private void CopyForPriceCheck()
+    {
+        Interlocked.Exchange(ref armedUntil, Environment.TickCount64 + CopyWindow);
+        if (!ChatSender.Copy(log))
+            Interlocked.Exchange(ref armedUntil, 0);
     }
 
     // Ctrl+C: the game copies by itself when the user presses it - nothing is bound, the
@@ -98,8 +117,12 @@ sealed class PriceCheckFlow : IDisposable
                     else if (now != sequence)
                     {
                         sequence = now;
-                        if (!ChatSender.Busy && ClipboardText.Get() is { Length: > 0 } text && IsItem(text))
+                        // With Ctrl+C the game copies for itself and every copy is taken; with
+                        // another key only the copy made right after it was pressed is.
+                        var take = listenAnyCopy || Environment.TickCount64 <= Interlocked.Read(ref armedUntil);
+                        if (take && !ChatSender.Busy && ClipboardText.Get() is { Length: > 0 } text && IsItem(text))
                         {
+                            Interlocked.Exchange(ref armedUntil, 0);
                             // The price check has read the item: that entry is deleted from
                             // the clipboard (the very same text only - a copy the user has
                             // made since stays), so that no later command runs into it.

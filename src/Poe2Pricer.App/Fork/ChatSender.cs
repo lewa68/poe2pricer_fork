@@ -65,8 +65,8 @@ static class ChatSender
 
     // Ctrl+C to the game: the item under the cursor goes to the clipboard. What the price
     // check's key combination does when it is not Ctrl+C itself - the hook swallows the
-    // combination, so the copy is given to the game here.
-    public static void Copy(Action<string> log)
+    // combination, so the copy is given to the game here. False when the game took no keys.
+    public static bool Copy(Action<string> log)
     {
         try
         {
@@ -75,10 +75,12 @@ static class ChatSender
             Key(0x11, up: false);
             Tap(0x43);
             Key(0x11, up: true);
+            return true;
         }
         catch (Exception e)
         {
             log($"Fork: the item was not copied: {e.Message}");
+            return false;
         }
     }
 
