@@ -1,0 +1,63 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Poe2Pricer.Core.PriceCheck;
+
+// A modifier line's meeting with a stat of the trade site's list: the stat's id and group, and
+// the line's numbers, from left to right.
+public sealed record StatMatch(string Id, string Type, IReadOnlyList<double> Values);
+
+// The meeting of the game's modifier texts with the trade site's stat texts - the port of what
+// Exiled Exchange 2 matches by. The site's texts say "#" where the item shows a number
+// ("# to maximum Life" against "+55 to maximum Life"), and the sign before a number is often
+// the site's to give and not the item's, so the lookup key drops the signs on both sides.
+public static class StatMatcher
+{
+    // The roll range the game prints after a value with the advanced descriptions on
+    // ("+55(40-49) to maximum Life").
+    private static readonly Regex Range = new(@"\(\s*\d[\d.,]*\s*[-–]\s*\d[\d.,]*\s*\)", RegexOptions.Compiled);
+
+    // The marker the game puts after a line ("36% increased Physical Damage (rune)").
+    private static readonly Regex Marker = new(
+        @"\s*\((?:rune|fractured|crafted|unmet|augmented|enchant|implicit|desecrated|veiled)\s*\)$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex Number = new(@"[+\-]?\d+(?:\.\d+)?", RegexOptions.Compiled);
+
+    private static readonly Regex SignedPlaceholder = new(@"[+\-]#", RegexOptions.Compiled);
+
+    private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
+
+    // The line as the game shows it, without the roll ranges and markers: "+55 to maximum Life".
+    public static string Clean(string text)
+    {
+        var withoutRange = Range.Replace(text.Trim(), "");
+        return Spaces.Replace(Marker.Replace(withoutRange, ""), " ").Trim();
+    }
+
+    // The line's numbers with their signs, from the cleaned text: "+55 to maximum Life" → [55].
+    public static IReadOnlyList<double> Numbers(string text) =>
+        Number.Matches(Clean(text).Replace(",", ""))
+            .Select(match => double.Parse(match.Value, CultureInfo.InvariantCulture))
+            .ToArray();
+
+    // The key both sides of a meeting are looked up by: the numbers and the signs before them
+    // dropped, the spaces made one. "# to maximum Life" and "+55 to maximum Life" → the same.
+    public static string Key(string text)
+    {
+        var withoutCommas = Clean(text).Replace(",", "");
+        return Spaces.Replace(Number.Replace(SignedPlaceholder.Replace(withoutCommas, "#"), "#"), " ").Trim();
+    }
+
+    // Which stats of the wanted groups the line meets, matched by key. An empty answer: the
+    // trade site does not know the line.
+    public static IReadOnlyList<StatMatch> Match(TradeStats stats, string modText, IReadOnlyCollection<string> types)
+    {
+        var key = Key(modText);
+        var values = Numbers(modText);
+        return stats.All
+            .Where(stat => types.Contains(stat.Type) && Key(stat.Text) == key)
+            .Select(stat => new StatMatch(stat.Id, stat.Type, values))
+            .ToArray();
+    }
+}

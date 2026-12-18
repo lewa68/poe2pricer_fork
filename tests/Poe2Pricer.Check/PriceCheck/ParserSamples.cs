@@ -1,0 +1,264 @@
+namespace Poe2Pricer.Check;
+
+// The game's own clipboard texts, as Exiled Exchange 2's test items hold them (the fork's
+// checks run the parser over them): the plain and the advanced description formats, every
+// rarity, the weapons and the rings, corrupted and unidentified.
+internal static class ParserSamples
+{
+    public static string NormalHelmet => """
+        Item Class: Helmets
+        Rarity: Normal
+        Superior Divine Crown
+        --------
+        Quality: +9% (augmented)
+        Armour: 174 (augmented)
+        Energy Shield: 60 (augmented)
+        --------
+        Requires: Level 75, 67 (augmented) Str, 67 (augmented) Int
+        --------
+        Item Level: 81
+
+        """;
+
+    public static string MagicMace => """
+        Item Class: Two Hand Maces
+        Rarity: Magic
+        Crackling Temple Maul of the Brute
+        --------
+        Physical Damage: 35-72
+        Lightning Damage: 1-50 (lightning)
+        Critical Hit Chance: 5.00%
+        Attacks per Second: 1.20
+        --------
+        Requires: Level 28, 57 (augmented) Str
+        --------
+        Item Level: 32
+        --------
+        { Prefix Modifier "Crackling" (Tier: 7) — Damage, Elemental, Lightning, Attack }
+        Adds 1(1-4) to 50(46-66) Lightning Damage
+        { Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
+        +8(5-8) to Strength
+
+        """;
+
+    public static string RareBow => """
+        Item Class: Bows
+        Rarity: Rare
+        Oblivion Strike
+        Rider Bow
+        --------
+        Physical Damage: 36-61
+        Elemental Damage: 27-36 (fire), 9-13 (cold), 5-82 (lightning)
+        Critical Hit Chance: 5.00%
+        Attacks per Second: 1.20
+        --------
+        Requires: Level 51, 103 (augmented) Dex
+        --------
+        Item Level: 80
+        --------
+        { Prefix Modifier "Shocking" (Tier: 4) — Damage, Elemental, Lightning, Attack }
+        Adds 5(1-5) to 82(62-89) Lightning Damage
+        { Prefix Modifier "Scorching" (Tier: 5) — Damage, Elemental, Fire, Attack }
+        Adds 27(20-30) to 36(31-46) Fire Damage
+        { Prefix Modifier "Icy" (Tier: 8) — Damage, Elemental, Cold, Attack }
+        Adds 9(6-9) to 13(10-15) Cold Damage
+        { Suffix Modifier "of Radiance" (Tier: 1) — Attack }
+        +57(41-60) to Accuracy Rating
+        15% increased Light Radius
+
+        """;
+
+    public static string UniqueFocus => """
+        Item Class: Foci
+        Rarity: Unique
+        The Eternal Spark
+        Crystal Focus
+        --------
+        Energy Shield: 44 (augmented)
+        --------
+        Requires: Level 26, 43 (augmented) Int
+        --------
+        Item Level: 81
+        --------
+        { Unique Modifier — Defences }
+        56(50-70)% increased Energy Shield
+        { Unique Modifier — Mana }
+        40% increased Mana Regeneration Rate while stationary
+        { Unique Modifier — Elemental, Lightning, Resistance }
+        +26(20-30)% to Lightning Resistance
+        { Unique Modifier — Elemental, Lightning, Resistance }
+        +5% to Maximum Lightning Resistance
+        { Unique Modifier — Mana }
+        40% increased Mana Regeneration Rate
+        --------
+        A flash of blue, a stormcloud's kiss,
+        her motionless dance the pulse of bliss
+
+        """;
+
+    public static string RingWithImplicit => """
+        Item Class: Rings
+        Rarity: Rare
+        Rune Loop
+        Prismatic Ring
+        --------
+        Requires: Level 45
+        --------
+        Item Level: 79
+        --------
+        { Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance }
+        +8(7-10)% to all Elemental Resistances
+        --------
+        { Prefix Modifier "Vaporous" (Tier: 3) — Defences }
+        +143(124-151) to Evasion Rating
+        { Suffix Modifier "of the Wrestler" (Tier: 7) — Attribute }
+        +12(9-12) to Strength
+        { Suffix Modifier "of Warmth" (Tier: 3) — Mana }
+        8(8-12)% increased Mana Regeneration Rate
+        5% increased Light Radius
+        { Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }
+        +15(11-15)% to Cold Resistance
+
+        """;
+
+    public static string BowWithRuneAndFractured => """
+        Item Class: Bows
+        Rarity: Rare
+        Miracle Siege
+        Obliterator Bow
+        --------
+        Quality: +25% (augmented)
+        Physical Damage: 381-705 (augmented)
+        Critical Hit Chance: 9.40% (augmented)
+        Attacks per Second: 1.15
+        --------
+        Requires: Level 78, 163 (unmet) Dex
+        --------
+        Sockets: S S
+        --------
+        Item Level: 81
+        --------
+        36% increased Physical Damage (rune)
+        --------
+        { Implicit Modifier }
+        50% reduced Projectile Range
+        --------
+        { Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+        Adds 32(26-39) to 59(44-66) Physical Damage (fractured)
+
+        { Prefix Modifier "Bloodthirsty" (Tier: 4) — Damage, Physical, Attack }
+        134(110-134)% increased Physical Damage
+
+        { Prefix Modifier "Champion's" (Tier: 4) — Damage, Physical, Attack }
+        54(45-54)% increased Physical Damage
+        +113(98-123) to Accuracy Rating
+
+        { Suffix Modifier "of the Essence" — Speed }
+        20(20-25)% chance to gain Onslaught on Killing Hits with this Weapon
+
+        { Suffix Modifier "of the Essence" — Attack }
+        +3 to Level of all Attack Skills
+
+        { Suffix Modifier "of Ruin" (Tier: 2) — Attack, Critical }
+        +4.4(3.81-4.4)% to Critical Hit Chance
+
+        --------
+        Fractured Item
+
+        """;
+
+    public static string CorruptTablet => """
+        Item Class: Tablet
+        Rarity: Rare
+        Planar Challenge
+        Delirium Precursor Tablet
+        --------
+        Item Level: 84
+        --------
+        { Implicit Modifier }
+        Adds a Mirror of Delirium to a Map
+        17 uses remaining
+        --------
+        { Prefix Modifier "Breeding" }
+        7(4-10)% increased Pack Size in Map
+        { Prefix Modifier "Teeming" }
+        Map has 16(25-70)% increased Magic Monsters
+        { Suffix Modifier "of the Simulacrum" (Tier: 1) }
+        6(10-30)% increased Stack size of Simulacrum Splinters found in Map
+        { Suffix Modifier "of Phobia" (Tier: 1) }
+        Delirium Encounters in Map are 5(10-30)% more likely to spawn Unique Bosses
+        --------
+        Can be used in a personal Map Device to add modifiers to a Map.
+        --------
+        Corrupted
+        --------
+        Note: ~b/o 1 exalted
+
+        """;
+
+    public static string Waystone => """
+        Item Class: Waystones
+        Rarity: Rare
+        Desolate Route
+        Waystone (Tier 14)
+        --------
+        Revives Available: 2 (augmented)
+        Pack Size: +34% (augmented)
+        Rare Monsters: +28% (augmented)
+        Waystone Drop Chance: +75% (augmented)
+        --------
+        Item Level: 80
+        --------
+        { Prefix Modifier "Shocking" (Tier: 1) }
+        Area has patches of Shocked Ground — Unscalable Value
+        { Prefix Modifier "Painful" (Tier: 1) }
+        28(26-30)% increased Monster Damage
+        { Suffix Modifier "of Splitting" (Tier: 2) }
+        Monsters fire 2 additional Projectiles
+        { Suffix Modifier "of Destruction" (Tier: 1) }
+        Monsters have 293(260-300)% increased Critical Hit Chance
+        +26(26-30)% to Monster Critical Damage Bonus
+
+        """;
+
+    public static string UncutGem => """
+        Item Class: Uncut Skill Gems
+        Rarity: Currency
+        Uncut Skill Gem (Level 19)
+        --------
+        Creates a Skill Gem or Level an existing gem to level 19
+        --------
+        Right Click to engrave a Skill Gem.
+
+        """;
+
+    public static string MetaGem => """
+        Rarity: Gem
+        Mirage Archer
+        --------
+        Buff, Persistent, Trigger, Duration, Meta
+        Level: 14
+        Reservation: 60 Spirit
+        --------
+        Requires: Level 58, 103 Dex
+
+        """;
+
+    // The same rare ring as SampleRing, without the advanced descriptions on: the implicit
+    // section and the explicit section as plain lines.
+    public static string PlainRing => """
+        Item Class: Rings
+        Rarity: Rare
+        Doom Coil
+        Gold Ring
+        --------
+        Item Level: 68
+        --------
+        12% increased Rarity of Items found
+        --------
+        +55 to maximum Life
+        +10 to Strength
+        +28% to Fire Resistance
+
+        """;
+}

@@ -49,7 +49,7 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     // The line as the search takes it.
     public StatRow Taken() => Stat with { Selected = Selected && Searchable, Min = Number(Min) ?? Stat.Min, Max = Number(Max) ?? Stat.Max };
 
-    internal static string Show(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    internal static string Show(double value) => double.IsNaN(value) ? "" : value.ToString("0.##", CultureInfo.InvariantCulture);
 
     // A number as it was typed: the decimal sign of the window's language or the point.
     public static double? Number(string text)
@@ -101,6 +101,10 @@ public sealed class PriceCheckModel : ObservableObject
     public event Action? CloseAsked;
 
     public ObservableCollection<PriceCheckRow> Rows { get; } = [];
+
+    // Every line the rules made, the hidden ones too - the search of the hidden ones that are
+    // selected goes into the query as well.
+    public IReadOnlyList<StatRow> AllLines => all;
 
     public ObservableCollection<PriceCheckListing> Listings { get; } = [];
 
@@ -242,17 +246,24 @@ public sealed class PriceCheckModel : ObservableObject
             // The hidden lines go into the search too: the rules keep them for a reason.
             var taken = Rows.Select(r => r.Taken()).Concat(all.Where(l => l.Hidden && l.Selected)).ToArray();
             var found = await Search(taken, token);
-            Listings.Clear();
-            foreach (var listing in found.Listings)
-                Listings.Add(new PriceCheckListing(listing));
-            SearchId = found.SearchId;
-            Status = found.Problem is { } problem
-                ? ForkTexts.Get("PcFailed", problem)
-                : found.Total == 0 ? ForkTexts.Get("PcNoListings") : ForkTexts.Get("PcListings", found.Total, found.Listings.Count);
+            Apply(found);
         }
         catch (OperationCanceledException)
         {
             // A newer search took over; it tells what came of it.
         }
+    }
+
+    // What the search said: the listings of the answer, its id (the trade site opens by it) and
+    // the line of the status. The window thread's to call.
+    public void Apply(PriceSearch found)
+    {
+        Listings.Clear();
+        foreach (var listing in found.Listings)
+            Listings.Add(new PriceCheckListing(listing));
+        SearchId = found.SearchId;
+        Status = found.Problem is { } problem
+            ? ForkTexts.Get("PcFailed", problem)
+            : found.Total == 0 ? ForkTexts.Get("PcNoListings") : ForkTexts.Get("PcListings", found.Total, found.Listings.Count);
     }
 }

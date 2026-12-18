@@ -17,4 +17,8 @@
     <ProjectReference Include="../../src/Poe2Pricer.Core/Poe2Pricer.Core.csproj" />
     <ProjectReference Include="../../src/Poe2Pricer.Ui/Poe2Pricer.Ui.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The trade site's own stat list, asked once by hand: the checks' sample of it. -->
+    <None Include="data/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

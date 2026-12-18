@@ -1,0 +1,241 @@
+using Poe2Pricer.Core.PriceCheck;
+
+namespace Poe2Pricer.Check;
+
+// The rules of the price check (StatRules): which lines of an item go into the search, with
+// which bounds - the port of Exiled Exchange 2's rules. The ring is SampleRing's, the texts are
+// the site's own (data/trade-stats-sample.json).
+public static class StatRulesChecks
+{
+    private static TradeStats Site() =>
+        TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+
+    [Fact]
+    public static void ARareRingGetsItsPseudoTotalsPreSelected()
+    {
+        var rows = StatRules.WithPreset(SampleRing.Make(), Site(), 10, Preset.Pseudo);
+
+        var life = That.NotNull(rows.FirstOrDefault(row => row.Text == "+75 total maximum Life"), "the life total: the mod and twice the strength");
+        That.Equal("pseudo.pseudo_total_life", life.Ids[0]);
+        That.True(life.Selected, "the life total is pre-selected");
+        That.Equal(75, life.Value);
+        That.Equal(67, life.Min, "ten percent under the value, floored");
+        That.True(double.IsNaN(life.Max), "the upper bound is unset: better rolls are not cut off");
+
+        var res = That.NotNull(rows.FirstOrDefault(row => row.Text == "+28% total Elemental Resistance"), "the elemental total");
+        That.True(res.Selected, "the elemental total is pre-selected");
+        That.Equal(25, res.Min);
+
+        var fire = That.NotNull(rows.FirstOrDefault(row => row.Text == "+28% total to Fire Resistance"), "the single fire total");
+        That.False(fire.Selected, "a single resistance total is not selected");
+        That.True(fire.Hidden, "the largest of them is hidden - the elemental total says it");
+        That.Equal("hide_ele_res", fire.HiddenWhy);
+
+        // The rules take the mods they count away: the life, strength and resistance lines are
+        // gone, what is left is the ring's own.
+        That.Null(rows.FirstOrDefault(row => row.Text == "+55 to maximum Life"), "counted into the life total");
+        That.Null(rows.FirstOrDefault(row => row.Text == "+10 to Strength"), "counted into the strength total");
+        That.Null(rows.FirstOrDefault(row => row.Text == "+28% to Fire Resistance"), "counted into the elemental total");
+
+        var strength = That.NotNull(rows.FirstOrDefault(row => row.Text == "+10 total to Strength"), "the strength total");
+        That.False(strength.Selected);
+        That.False(strength.Hidden, "a single attribute total stands on its own");
+
+        var light = That.NotNull(rows.FirstOrDefault(row => row.Text == "15% increased Light Radius"), "a mod no rule counts");
+        That.True(light.Selected, "a mod of the top two tiers is pre-selected");
+        That.False(light.Hidden);
+        That.True(light.Ids.Count > 0, "the site knows the light radius");
+
+        var implicitRow = That.NotNull(rows.FirstOrDefault(row => row.Text == "12% increased Rarity of Items found"), "the ring's implicit");
+        That.False(implicitRow.Selected, "the implicit is not selected");
+        That.Equal(5, rows.Count(row => !row.Hidden), "two pseudo totals, the strength total, the light radius, the implicit");
+    }
+
+    [Fact]
+    public static void TheToleranceMovesTheBoundsNotTheValues()
+    {
+        var stats = Site();
+        var item = SampleRing.Make();
+        var rows = StatRules.WithPreset(item, stats, 20, Preset.Pseudo);
+        That.Equal(60, rows.First(row => row.Text == "+75 total maximum Life").Min, "twenty percent under 75");
+
+        var moved = StatRules.WithRange(StatRules.Rows(item, stats, 10), 20);
+        That.Equal(60, moved.First(row => row.Text == "+75 total maximum Life").Min, "the range is taken anew");
+        That.Equal(75, moved.First(row => row.Text == "+75 total maximum Life").Value, "the value stays");
+    }
+
+    [Fact]
+    public static void TheBaseItemPresetShowsTheRawLinesInstead()
+    {
+        var rows = StatRules.WithPreset(SampleRing.Make(), Site(), 10, Preset.BaseItem);
+        That.Equal(0, rows.Count(row => row.Type == "pseudo"), "no totals, no computed values");
+        That.True(rows.First(row => row.Type == "implicit").Selected, "the implicit goes into the search");
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "+55 to maximum Life"), "the rare holds four mods, fewer than five: its lines show");
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "15% increased Light Radius"));
+    }
+
+    [Fact]
+    public static void TheSearchAsksForTheCategoryWithTheSelectedTotals()
+    {
+        var stats = Site();
+        var item = SampleRing.Make();
+        var rows = StatRules.WithPreset(item, stats, 10, Preset.Pseudo);
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray());
+
+        That.False(query.OnlyType, "the totals went into the search");
+        That.True(query.Json.Contains("\"category\":{\"option\":\"accessory.ring\"}"), "the pseudo preset asks for the category");
+        That.False(query.Json.Contains("\"type\":\"Gold Ring\""), "not for the base type");
+        That.True(query.Json.Contains("\"option\":\"securable\""), "the listings the fork can buy");
+        That.True(query.Json.Contains("\"id\":\"pseudo.pseudo_total_life\",\"value\":{\"min\":67}"), "the life total is a filter with its bound");
+        That.True(query.Json.Contains("\"min\":67"), "with its lower bound");
+        That.True(query.Json.Contains("\"corrupted\":{\"option\":\"false\"}"), "a buyer wants no corrupted ring");
+        That.True(query.Json.Contains("\"price\":\"asc\""), "the cheapest first");
+
+        var exact = StatRules.Query(item, StatRules.WithPreset(item, stats, 10, Preset.BaseItem).Where(row => row.Selected).ToArray());
+        That.True(exact.Json.Contains("\"type\":\"Gold Ring\""), "the base item preset asks for the base type");
+        That.False(exact.Json.Contains("accessory.ring"), "not for the category");
+    }
+
+    [Fact]
+    public static void AWeaponGetsItsDpsAndItsDamageModsTakenOver()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithRuneAndFractured), "the text is an item");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo);
+
+        var pdps = That.NotNull(rows.FirstOrDefault(row => row.Text == "Physical DPS: 624"), "the average damage per second, floored by the value's places");
+        That.True(pdps.Selected, "a bow is paid for its physical damage");
+        That.Equal(562, pdps.Min);
+        That.Null(rows.FirstOrDefault(row => row.Text == "Total DPS: 624"), "no elemental damage, no total");
+
+        var aps = That.NotNull(rows.FirstOrDefault(row => row.Text == "Attacks per Second: 1.15"));
+        That.False(aps.Selected);
+        var crit = That.NotNull(rows.FirstOrDefault(row => row.Text == "Critical Hit Chance: 9.4"));
+        That.False(crit.Selected);
+
+        // The damage mods the computed value stands for are gone, the rune's too.
+        That.Null(rows.FirstOrDefault(row => row.Text == "36% increased Physical Damage"), "the rune feeds the damage");
+        That.Null(rows.FirstOrDefault(row => row.Text == "134% increased Physical Damage"));
+        That.Null(rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"));
+        That.Null(rows.FirstOrDefault(row => row.Text == "+4.4% to Critical Hit Chance"));
+
+        var accuracy = That.NotNull(rows.FirstOrDefault(row => row.Text == "+113 to Accuracy Rating"), "what the damage does not stand for stays");
+        That.False(accuracy.Selected, "the fourth tier is not the top two");
+        var onslaught = That.NotNull(rows.FirstOrDefault(row => row.Text == "20% chance to gain Onslaught on Killing Hits with this Weapon"));
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "+3 to Level of all Attack Skills"), "a skill level is not the weapon's damage");
+
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray());
+        That.True(query.Json.Contains("\"pdps\":{\"min\":562}"), "the weapon's search filters by its damage per second");
+        That.True(query.Json.Contains("\"category\":{\"option\":\"weapon.bow\"}"));
+    }
+
+    [Fact]
+    public static void TheStrengthOfARingCountsAsLifeAndTheAttributesHideTheirSmallest()
+    {
+        // A ring of three attributes far apart: the smallest hides, the strength feeds the life.
+        var item = SampleRing.Make() with
+        {
+            Explicits =
+            [
+                new ItemMod { Text = "+50 to Strength", Values = [50], Affix = "Prefix", Modifier = "Adamant", Tier = 3, Tags = [] },
+                new ItemMod { Text = "+14 to Dexterity", Values = [14], Affix = "Prefix", Modifier = "Sleek", Tier = 5, Tags = [] },
+                new ItemMod { Text = "+8 to Intelligence", Values = [8], Affix = "Suffix", Modifier = "Savant", Tier = 6, Tags = [] },
+                new ItemMod { Text = "+60 to maximum Life", Values = [60], Affix = "Prefix", Modifier = "Hale", Tier = 7, Tags = [] },
+            ],
+        };
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo);
+
+        var life = That.NotNull(rows.FirstOrDefault(row => row.Text == "+160 total maximum Life"), "60 and twice 50");
+        That.True(life.Selected);
+
+        var strength = That.NotNull(rows.FirstOrDefault(row => row.Text == "+50 total to Strength"));
+        That.False(strength.Hidden, "the largest attribute stands");
+        var dexterity = That.NotNull(rows.FirstOrDefault(row => row.Text == "+14 total to Dexterity"));
+        var intelligence = That.NotNull(rows.FirstOrDefault(row => row.Text == "+8 total to Intelligence"));
+        That.True(intelligence.Hidden, "8 of 50 is under a third");
+        That.Equal("hide_attr_smallest_total", intelligence.HiddenWhy);
+        That.False(dexterity.Hidden, "14 is not 8, so the middle one stands");
+    }
+
+    [Fact]
+    public static void ChaosResistanceOfRunesAloneIsTheRunecraftsDoing()
+    {
+        var item = SampleRing.Make() with
+        {
+            Explicits =
+            [
+                new ItemMod { Text = "+12% to Chaos Resistance", Values = [12], Affix = "Suffix", Modifier = "of the Void", Tier = 5, Tags = [] },
+            ],
+            Runes =
+            [
+                new ItemMod { Text = "+6% to Chaos Resistance", Values = [6], Affix = null, Modifier = null, Tier = null, Tags = [] },
+            ],
+        };
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo);
+        var chaos = That.NotNull(rows.FirstOrDefault(row => row.Text == "+18% total to Chaos Resistance"));
+        That.True(chaos.Selected, "the item's own chaos resistance is looked for");
+        That.False(chaos.Hidden);
+
+        var runesOnly = SampleRing.Make() with
+        {
+            Explicits = [],
+            Runes =
+            [
+                new ItemMod { Text = "+6% to Chaos Resistance", Values = [6], Affix = null, Modifier = null, Tier = null, Tags = [] },
+            ],
+        };
+        var runeRows = StatRules.WithPreset(runesOnly, Site(), 10, Preset.Pseudo);
+        var runeChaos = That.NotNull(runeRows.FirstOrDefault(row => row.Text == "+6% total to Chaos Resistance"));
+        That.False(runeChaos.Selected, "the rune's alone is not the item's");
+        That.True(runeChaos.Hidden);
+        That.Equal("hide_crafted_chaos", runeChaos.HiddenWhy);
+    }
+
+    [Fact]
+    public static void TheMovementSpeedOfTheBootsImplicitIsNotSelected()
+    {
+        var boots = SampleRing.Make() with
+        {
+            ItemClass = "Boots",
+            Explicits = [],
+            Implicits = [new ItemMod { Text = "20% increased Movement Speed", Values = [20], Affix = null, Modifier = null, Tier = null, Tags = [] }],
+        };
+        var implicitAlone = StatRules.WithPreset(boots, Site(), 10, Preset.Pseudo);
+        That.False(implicitAlone.First(row => row.Text == "20% increased Movement Speed").Selected, "every pair of the base has it");
+
+        var withMod = boots with
+        {
+            Explicits = [new ItemMod { Text = "15% increased Movement Speed", Values = [15], Affix = "Prefix", Modifier = "Quick", Tier = 2, Tags = [] }],
+        };
+        var modRows = StatRules.WithPreset(withMod, Site(), 10, Preset.Pseudo);
+        That.True(modRows.First(row => row.Text == "35% increased Movement Speed").Selected, "a rolled movement speed is looked for");
+    }
+
+    [Fact]
+    public static void AUniqueWithThreeLinesTakesThemAll()
+    {
+        var unique = SampleRing.Make() with
+        {
+            Rarity = ItemRarity.Unique,
+            Name = "The Nameless Ring",
+            Explicits =
+            [
+                new ItemMod { Text = "+50 to maximum Life", Values = [50], Affix = null, Modifier = null, Tier = null, Tags = [] },
+            ],
+        };
+        var rows = StatRules.WithPreset(unique, Site(), 10, Preset.Pseudo);
+        That.True(rows.Where(row => !row.Hidden).All(row => row.Selected), "hardly anything to show: everything goes in");
+        var query = StatRules.Query(unique, rows.Where(row => row.Selected).ToArray());
+        That.True(query.Json.Contains("\"name\":\"The Nameless Ring\""), "a unique is asked for by its name");
+        That.True(query.Json.Contains("\"type\":\"Gold Ring\""), "and its base type");
+    }
+
+    [Fact]
+    public static void NothingSelectedAsksForTheTypeAlone()
+    {
+        var item = SampleRing.Make() with { Explicits = [] };
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo).Where(row => row.Selected).ToArray();
+        var query = StatRules.Query(item, rows);
+        That.True(query.OnlyType, "nothing went into the search but the category");
+        That.True(query.Json.Contains("accessory.ring"));
+    }
+}

@@ -1,0 +1,71 @@
+using Poe2Pricer.Core.PriceCheck;
+
+namespace Poe2Pricer.Check;
+
+// The matching of the game's modifier texts against the trade site's stat list (StatMatcher):
+// the sign rule, the tiers' ranges, the site's list itself. The samples run over the site's
+// own list, asked once by hand and kept as data/trade-stats-sample.json.
+public static class StatMatcherChecks
+{
+    private static TradeStats Site() =>
+        TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+
+    [Fact]
+    public static void TheSitesListIsRead()
+    {
+        var stats = Site();
+        That.Equal(9425, stats.All.Count, "every entry of every group");
+        That.Equal(36, stats.OfType("pseudo").Count, "the pseudo totals of PoE2's list");
+        That.True(stats.OfType("implicit").Count > 100, "the implicit group is there");
+        That.True(stats.OfType("rune").Count > 100, "the rune group is there");
+    }
+
+    [Fact]
+    public static void TheSignBeforeANumberIsTheSitesToGive()
+    {
+        var stats = Site();
+        // The site says "# to maximum Life"; the item says "+55 to maximum Life".
+        var life = StatMatcher.Match(stats, "+55 to maximum Life", ["explicit"]);
+        That.Equal(1, life.Count);
+        That.Equal("explicit.stat_3299347043", life[0].Id);
+        That.Equal(new double[] { 55 }.Select(value => value), life[0].Values.Select(value => value));
+
+        var fire = StatMatcher.Match(stats, "+28% to Fire Resistance", ["explicit"]);
+        That.Equal(1, fire.Count);
+        That.Equal("explicit.stat_3372524247", fire[0].Id);
+        That.Equal(new double[] { 28 }.Select(value => value), fire[0].Values.Select(value => value));
+
+        // The item's negative roll is the item's to say.
+        var cold = StatMatcher.Match(stats, "-5% to Cold Resistance", ["explicit"]);
+        That.Equal(1, cold.Count);
+        That.Equal("explicit.stat_4220027924", cold[0].Id);
+        That.Equal(new double[] { -5 }.Select(value => value), cold[0].Values.Select(value => value));
+    }
+
+    [Fact]
+    public static void TheKeysOfBothSidesAgree()
+    {
+        That.Equal(StatMatcher.Key("# to maximum Life"), StatMatcher.Key("+55 to maximum Life"));
+        That.Equal(StatMatcher.Key("#% to Fire Resistance"), StatMatcher.Key("+28% to Fire Resistance"));
+        That.Equal(StatMatcher.Key("+# to Strength"), StatMatcher.Key("+10 to Strength"));
+        That.Equal(StatMatcher.Key("Adds # to # Fire Damage"), StatMatcher.Key("Adds 27 to 36 Fire Damage"));
+        That.False(StatMatcher.Key("#% increased Attack Speed") == StatMatcher.Key("#% reduced Attack Speed"), "reduced is not increased");
+    }
+
+    [Fact]
+    public static void TheTiersRangesAndMarkersAreTakenOff()
+    {
+        That.Equal("+55 to maximum Life", StatMatcher.Clean("+55(40-49) to maximum Life"));
+        That.Equal("36% increased Physical Damage", StatMatcher.Clean("36% increased Physical Damage (rune)"));
+        That.Equal("Adds 32 to 59 Physical Damage", StatMatcher.Clean("Adds 32(26-39) to 59(44-66) Physical Damage (fractured)"));
+        That.Equal(new double[] { 32, 59 }.Select(value => value), StatMatcher.Numbers("Adds 32(26-39) to 59(44-66) Physical Damage (fractured)").Select(value => value));
+        That.Equal(new double[] { 4.4 }.Select(value => value), StatMatcher.Numbers("+4.4(3.81-4.4)% to Critical Hit Chance").Select(value => value));
+    }
+
+    [Fact]
+    public static void ATextTheSiteDoesNotKnowMeetsNothing()
+    {
+        var stats = Site();
+        That.Equal(0, StatMatcher.Match(stats, "Nothing of this is a stat the site lists", ["explicit", "implicit"]).Count);
+    }
+}

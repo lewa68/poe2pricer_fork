@@ -1,0 +1,164 @@
+using System.Text.Json.Nodes;
+
+namespace Poe2Pricer.Core.PriceCheck;
+
+// The request document of a search, as the fork's rules make it: JSON for POST
+// /api/trade2/search/poe2/{league} (StatRules.Query). OnlyType says the search asks for the
+// type or the category alone - no stat of the item went into it.
+public sealed record PriceQuery(string Json)
+{
+    public bool OnlyType { get; init; }
+}
+
+// The building of the document - what Exiled Exchange 2's createTradeRequest does: the status
+// the listings are asked in, the type or the category of the item, the stat filters with their
+// bounds, the equipment filters for the computed values (Armour, DPS, ...) and the flags
+// (not corrupted unless the item is). The cheapest listing comes first.
+internal static class PriceQueryBuild
+{
+    // Where the computed values of the "item.*" pseudo rows go in the document.
+    private static readonly Dictionary<string, string> Equipment = new(StringComparer.Ordinal)
+    {
+        ["item.armour"] = "ar",
+        ["item.evasion_rating"] = "ev",
+        ["item.energy_shield"] = "es",
+        ["item.block"] = "block",
+        ["item.aps"] = "aps",
+        ["item.crit"] = "crit",
+        ["item.reload_time"] = "reload_time",
+        ["item.total_dps"] = "dps",
+        ["item.elemental_dps"] = "edps",
+        ["item.physical_dps"] = "pdps",
+        ["item.spirit"] = "spirit",
+        ["item.runic_ward"] = "ward",
+    };
+
+    public static PriceQuery Make(ClipboardItem item, IReadOnlyList<StatRow> rows)
+    {
+        var preset = rows.FirstOrDefault()?.Preset ?? Preset.Pseudo;
+        var query = new JsonObject();
+        query["status"] = new JsonObject { ["option"] = "securable" };
+
+        var filters = new JsonObject();
+        var andStats = new JsonArray();
+        var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = andStats });
+        var asked = 0;
+
+        var unique = item.Rarity == ItemRarity.Unique;
+        var category = StatRules.CategoryOf(item.ItemClass);
+        if (unique)
+        {
+            // A unique is asked for by its name and its base type, whatever the preset.
+            if (item.Name is { Length: > 0 })
+                query["name"] = item.Name;
+            query["type"] = item.BaseType;
+        }
+        else if (preset == Preset.Pseudo && category is { Length: > 0 })
+        {
+            // The Pseudo preset asks for the item's category: the base type may lie, the totals
+            // do not, and a magic item's base type cannot be told from its name line at all.
+            Set(filters, "type_filters.filters.category.option", category);
+        }
+        else
+        {
+            query["type"] = item.BaseType;
+        }
+
+        if (!unique && preset == Preset.BaseItem)
+        {
+            // The Base item preset tells the rarity apart: a magic base without the uniques, a
+            // normal base without what chance orbs cannot make of it.
+            if (item.Rarity == ItemRarity.Magic)
+                Set(filters, "type_filters.filters.rarity.option", "nonunique");
+            else if (item.Rarity == ItemRarity.Normal)
+                Set(filters, "type_filters.filters.rarity.option", "normal");
+        }
+
+        // A buyer does not want a corrupted item unless the one in hand is.
+        if (!item.Corrupted)
+            Set(filters, "misc_filters.filters.corrupted.option", "false");
+
+        foreach (var row in rows)
+        {
+            if (!row.Selected || row.Ids.Count == 0)
+                continue;
+            if (row.Ids[0].StartsWith("item.", StringComparison.Ordinal))
+            {
+                if (Equipment.TryGetValue(row.Ids[0], out var place))
+                {
+                    if (!double.IsNaN(row.Min))
+                        Set(filters, $"equipment_filters.filters.{place}.min", Round(row.Min));
+                    if (!double.IsNaN(row.Max))
+                        Set(filters, $"equipment_filters.filters.{place}.max", Round(row.Max));
+                    asked++;
+                }
+                continue;
+            }
+            if (row.Ids.Count == 1)
+            {
+                andStats.Add(StatFilter(row.Ids[0], row));
+                asked++;
+            }
+            else
+            {
+                // The text meets more than one stat: one of them is enough.
+                var group = new JsonArray();
+                foreach (var id in row.Ids)
+                    group.Add(StatFilter(id, row));
+                stats.Add(new JsonObject
+                {
+                    ["type"] = "count",
+                    ["value"] = new JsonObject { ["min"] = 1 },
+                    ["filters"] = group,
+                });
+                asked++;
+            }
+        }
+
+        if (filters.Count > 0)
+            query["filters"] = filters;
+        query["stats"] = stats;
+
+        var body = new JsonObject
+        {
+            ["query"] = query,
+            ["sort"] = new JsonObject { ["price"] = "asc" },
+        };
+        return new PriceQuery(body.ToJsonString()) { OnlyType = asked == 0 };
+    }
+
+    // One stat filter: the id and, when the row bounds them, the value's min and max. Without
+    // the bounds the site takes any item having the stat.
+    private static JsonNode StatFilter(string id, StatRow row)
+    {
+        var filter = new JsonObject { ["id"] = id };
+        if (!double.IsNaN(row.Min) || !double.IsNaN(row.Max))
+        {
+            var value = new JsonObject();
+            if (!double.IsNaN(row.Min))
+                value["min"] = Round(row.Min);
+            if (!double.IsNaN(row.Max))
+                value["max"] = Round(row.Max);
+            filter["value"] = value;
+        }
+        return filter;
+    }
+
+    private static double Round(double value) => StatRules.Round(value);
+
+    private static void Set(JsonObject root, string path, JsonNode value)
+    {
+        var parts = path.Split('.');
+        var current = root;
+        for (var i = 0; i < parts.Length - 1; i++)
+        {
+            if (current[parts[i]] is not JsonObject nested)
+            {
+                nested = new JsonObject();
+                current[parts[i]] = nested;
+            }
+            current = nested;
+        }
+        current[parts[^1]] = value;
+    }
+}

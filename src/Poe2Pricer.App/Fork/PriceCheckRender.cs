@@ -27,11 +27,18 @@ static class PriceCheckRender
             Search = (rows, token) => client.SearchAsync(league, StatRules.Query(item, rows), token),
         };
         model.Open(int.TryParse(Environment.GetEnvironmentVariable("FORK_RANGE"), out var range) ? range : 10);
+
+        // The search is asked for before the window is shown, so nothing of the answer has to
+        // cross a thread the window does not own.
+        var taken = model.AllLines.Where(line => line.Selected)
+            .Select(line => line.Ids.Count > 0 ? line : line with { Selected = false })
+            .ToArray();
+        model.Apply(client.SearchAsync(league, StatRules.Query(item, taken)).GetAwaiter().GetResult());
+
         var window = new PriceCheckWindow();
         window.ShowFor(model, new Point(40, 40));
         try
         {
-            model.SearchAsync().GetAwaiter().GetResult();
             window.UpdateLayout();
             var width = (int)Math.Ceiling(window.ActualWidth);
             var height = (int)Math.Ceiling(window.ActualHeight);
@@ -43,7 +50,7 @@ static class PriceCheckRender
                 encoder.Save(stream);
             var lines = new List<string> { model.Title, model.About, model.Damage, model.Status };
             foreach (var row in model.Rows)
-                lines.Add($"row   {(row.Selected ? "on " : "off")} {row.Source,-9} [{PriceCheckRow.Number(row.Min) ?? 0:0.##}..{PriceCheckRow.Number(row.Max) ?? 0:0.##}] {row.Text}  {string.Join("|", row.Stat.Ids)}");
+                lines.Add($"row   {(row.Selected ? "on " : "off")} [{PriceCheckRow.Number(row.Min) ?? 0:0.##}..{PriceCheckRow.Number(row.Max) ?? 0:0.##}] {row.Text}  {string.Join("|", row.Stat.Ids)}");
             foreach (var row in model.Listings)
                 lines.Add($"sale  {row.Price} | {row.Whom} | {row.What} | {row.Listing.Whisper}");
             File.WriteAllLines(picture + ".txt", lines);
