@@ -200,4 +200,16 @@ public static class ClipboardItemParserChecks
         That.Equal("+28% to Fire Resistance", item.Explicits[2].Text);
         That.Null(item.Explicits[0].Modifier, "without the descriptions there are no names and tiers");
     }
+
+    [Fact]
+    public static void TwoLinesOfOnePlainImplicitSectionStayImplicit()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.PlainRingTwoImplicits), "the text is an item");
+        That.Equal(2, item.Implicits.Count, "both lines of the implicit section are implicits");
+        That.Equal("12% increased Rarity of Items found", item.Implicits[0].Text);
+        That.Equal("10% increased Mana Regeneration Rate", item.Implicits[1].Text);
+        That.Equal(2, item.Explicits.Count, "the section after it holds the explicits, both of them");
+        That.Equal("+55 to maximum Life", item.Explicits[0].Text);
+        That.Equal("+10 to Strength", item.Explicits[1].Text);
+    }
 }

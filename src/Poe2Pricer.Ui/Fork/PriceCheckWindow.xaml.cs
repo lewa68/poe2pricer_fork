@@ -28,8 +28,8 @@ public partial class PriceCheckWindow : Window
     public bool IsOpen => IsVisible;
 
     // Shows the item - the model's lines are made by Open already - where the cursor is, and
-    // looks for its listings.
-    public void ShowFor(PriceCheckModel model, Point cursor)
+    // looks for its listings (not when the answer is already in the model: the render path).
+    public void ShowFor(PriceCheckModel model, Point cursor, bool search = true)
     {
         if (shown is not null)
             shown.CloseAsked -= Hidden;
@@ -39,7 +39,8 @@ public partial class PriceCheckWindow : Window
         Place(cursor);
         if (!IsVisible)
             Show();
-        _ = model.SearchAsync();
+        if (search)
+            _ = model.SearchAsync();
     }
 
     public void CloseIt()

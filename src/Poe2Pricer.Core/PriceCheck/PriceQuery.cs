@@ -59,6 +59,11 @@ internal static class PriceQueryBuild
             // do not, and a magic item's base type cannot be told from its name line at all.
             Set(filters, "type_filters.filters.category.option", category);
         }
+        else if (preset == Preset.BaseItem && item.Rarity == ItemRarity.Magic && category is { Length: > 0 })
+        {
+            // A magic item's base type cannot be told from its name line: the category stands in.
+            Set(filters, "type_filters.filters.category.option", category);
+        }
         else
         {
             query["type"] = item.BaseType;

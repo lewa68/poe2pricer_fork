@@ -36,7 +36,7 @@ static class PriceCheckRender
         model.Apply(client.SearchAsync(league, StatRules.Query(item, taken)).GetAwaiter().GetResult());
 
         var window = new PriceCheckWindow();
-        window.ShowFor(model, new Point(40, 40));
+        window.ShowFor(model, new Point(40, 40), search: false);
         try
         {
             window.UpdateLayout();

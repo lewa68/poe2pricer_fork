@@ -221,7 +221,10 @@ public sealed class PriceCheckModel : ObservableObject
     private void Show(IReadOnlyList<StatRow> lines, bool keepSelection)
     {
         // What was chosen stays chosen when only the ranges change; a preset chooses anew.
-        var chosen = keepSelection ? Rows.ToDictionary(r => (r.Stat.Type, r.Text), r => r.Selected) : null;
+        // Lines of one text may be two (two alike runes): the last one's state stands.
+        var chosen = keepSelection
+            ? Rows.GroupBy(row => (row.Stat.Type, row.Stat.Text)).ToDictionary(group => group.Key, group => group.Last().Selected)
+            : null;
         all = lines;
         Rows.Clear();
         foreach (var line in lines.Where(l => !l.Hidden))
@@ -246,6 +249,8 @@ public sealed class PriceCheckModel : ObservableObject
             // The hidden lines go into the search too: the rules keep them for a reason.
             var taken = Rows.Select(r => r.Taken()).Concat(all.Where(l => l.Hidden && l.Selected)).ToArray();
             var found = await Search(taken, token);
+            if (token.IsCancellationRequested)
+                return; // a newer search took over; it tells what came of it
             Apply(found);
         }
         catch (OperationCanceledException)

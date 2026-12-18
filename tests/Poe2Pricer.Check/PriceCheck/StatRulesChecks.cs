@@ -1,4 +1,5 @@
 using Poe2Pricer.Core.PriceCheck;
+using Poe2Pricer.Ui.Fork;
 
 namespace Poe2Pricer.Check;
 
@@ -237,5 +238,36 @@ public static class StatRulesChecks
         var query = StatRules.Query(item, rows);
         That.True(query.OnlyType, "nothing went into the search but the category");
         That.True(query.Json.Contains("accessory.ring"));
+    }
+
+    [Fact]
+    public static void AMagicItemsBaseItemTypeCannotBeToldFromItsName()
+    {
+        var magic = SampleRing.Make() with { Rarity = ItemRarity.Magic, Name = null };
+        foreach (var preset in new[] { Preset.Pseudo, Preset.BaseItem })
+        {
+            var rows = StatRules.WithPreset(magic, Site(), 10, preset).Where(row => row.Selected).ToArray();
+            var query = StatRules.Query(magic, rows);
+            That.True(query.Json.Contains("\"category\":{\"option\":\"accessory.ring\"}"), $"the {preset} preset asks for the category");
+            That.False(query.Json.Contains("Gold Ring"), "not for a base type the name line is not");
+        }
+    }
+
+    [Fact]
+    public static void TwoAlikeRunesDoNotBreakTheTolerance()
+    {
+        // Two alike runes give two equal lines: the tolerance change keeps its way with them.
+        var rune = new ItemMod { Text = "Recover 2% of Life on Kill", Values = [2], Affix = null, Modifier = null, Tier = null, Tags = [] };
+        var model = new PriceCheckModel
+        {
+            Item = SampleRing.Make() with { Runes = [rune, rune] },
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (rows, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+        };
+        model.Open(10);
+        That.Equal(2, model.Rows.Count(row => row.Text == "Recover 2% of Life on Kill"), "two equal lines are shown");
+        model.Range = "20";
+        That.Equal("20", model.Range, "the tolerance was taken");
     }
 }

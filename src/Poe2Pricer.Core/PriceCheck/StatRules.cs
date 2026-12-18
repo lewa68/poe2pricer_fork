@@ -126,7 +126,8 @@ public static class StatRules
         "weapon.twosword", "weapon.oneaxe", "weapon.twoaxe",
     ];
 
-    // The mods whose values the computed properties stand for, so their own lines go away.
+    // The mods whose values the computed properties stand for, so their own lines go away. The
+    // spirit is not among them: no spirit row is computed, so its mods stay as their own lines.
     private static readonly string[] WeaponStats =
     [
         "Adds # to # Physical Damage",
@@ -136,8 +137,6 @@ public static class StatRules
         "Adds # to # Fire Damage",
         "Adds # to # Cold Damage",
         "Adds # to # Lightning Damage",
-        "# to Spirit",
-        "#% increased Spirit",
     ];
 
     private static readonly string[] ArmourStats =

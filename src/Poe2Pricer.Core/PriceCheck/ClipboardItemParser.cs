@@ -191,6 +191,9 @@ public static partial class ClipboardItemParser
     private static bool Plain(List<string> lines, Building read, bool modsDone)
     {
         var mods = false;
+        // With the advanced descriptions off the mod lines of one section belong together: the
+        // first such section is the implicit one, the ones after it the explicits.
+        var toImplicit = !modsDone && read.Implicits.Count == 0 && read.Explicits.Count == 0;
         foreach (var line in lines)
         {
             if (line.EndsWith("(rune)", StringComparison.OrdinalIgnoreCase))
@@ -207,15 +210,13 @@ public static partial class ClipboardItemParser
                 Property(label.Groups["label"].Value, label.Groups["value"].Value, read);
                 continue;
             }
-            // With the advanced descriptions off a mod line holds a number and no label; the
-            // first such section is the implicit one, the ones after it the explicits.
+            // With the advanced descriptions off a mod line holds a number and no label.
             if (line.Any(char.IsDigit))
             {
-                var mod = Mod(line, null, null, null, []);
-                if (!modsDone && read.Implicits.Count == 0 && read.Explicits.Count == 0)
-                    read.Implicits.Add(mod);
+                if (toImplicit)
+                    read.Implicits.Add(Mod(line, null, null, null, []));
                 else
-                    read.Explicits.Add(mod);
+                    read.Explicits.Add(Mod(line, null, null, null, []));
                 mods = true;
             }
         }

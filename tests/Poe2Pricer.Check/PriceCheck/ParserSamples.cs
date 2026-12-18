@@ -261,4 +261,22 @@ internal static class ParserSamples
         +28% to Fire Resistance
 
         """;
+
+    // Without the advanced descriptions, with two lines of the implicit section (an implicit
+    // and a corrupted one): both belong to the implicit section, not one to each.
+    public static string PlainRingTwoImplicits => """
+        Item Class: Rings
+        Rarity: Rare
+        Doom Coil
+        Gold Ring
+        --------
+        Item Level: 68
+        --------
+        12% increased Rarity of Items found
+        10% increased Mana Regeneration Rate
+        --------
+        +55 to maximum Life
+        +10 to Strength
+
+        """;
 }
