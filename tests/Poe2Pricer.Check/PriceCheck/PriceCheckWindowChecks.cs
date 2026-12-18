@@ -52,8 +52,10 @@ public static class PriceCheckWindowChecks
             {
                 // The dropped place is in screen pixels and the window's is in DIPs: at any
                 // DPI the two sit well apart, and the dropped one is far from beside the
-                // cursor, where the window would come up without a place.
-                That.True(window.Left > 300, $"the window comes back where it was left, not beside the cursor ({window.Left})");
+                // cursor, where the window would come up without a place (the dropped one is
+                // folded back into the work area when the screen is small: 244 on a 1024 px
+                // one).
+                That.True(window.Left > 200, $"the window comes back where it was left, not beside the cursor ({window.Left})");
                 That.True(window.Top > 250, $"the window comes back where it was left, not beside the cursor ({window.Top})");
             }
             finally
