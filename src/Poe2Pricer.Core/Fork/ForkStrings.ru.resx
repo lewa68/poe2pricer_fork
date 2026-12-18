@@ -33,9 +33,6 @@
   <data name="TipRemoveCommand" xml:space="preserve">
     <value>Удалить команду</value>
   </data>
-  <data name="Saved" xml:space="preserve">
-    <value>Сохранено</value>
-  </data>
   <data name="ProblemFile" xml:space="preserve">
     <value>{0} Показаны значения по умолчанию; «Сохранить» запишет файл заново.</value>
   </data>
@@ -132,9 +129,6 @@
   <data name="PcClose" xml:space="preserve">
     <value>Закрыть (Esc)</value>
   </data>
-  <data name="PcWhisper" xml:space="preserve">
-    <value>Написать</value>
-  </data>
   <data name="PcOnline" xml:space="preserve">
     <value>в сети</value>
   </data>
@@ -145,6 +139,6 @@
     <value>без цены</value>
   </data>
   <data name="PcTipWhisper" xml:space="preserve">
-    <value>Пишет сообщение торгового сайта для этого объявления в чат игры</value>
+    <value>Двойной щелчок по лоту — написать продавцу в чат игры</value>
   </data>
 </root>

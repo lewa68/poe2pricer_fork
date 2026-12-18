@@ -33,9 +33,6 @@
   <data name="TipRemoveCommand" xml:space="preserve">
     <value>Remove the command</value>
   </data>
-  <data name="Saved" xml:space="preserve">
-    <value>Saved</value>
-  </data>
   <data name="ProblemFile" xml:space="preserve">
     <value>{0} The defaults are shown; "Save" writes the file anew.</value>
   </data>
@@ -132,9 +129,6 @@
   <data name="PcClose" xml:space="preserve">
     <value>Close (Esc)</value>
   </data>
-  <data name="PcWhisper" xml:space="preserve">
-    <value>Whisper</value>
-  </data>
   <data name="PcOnline" xml:space="preserve">
     <value>online</value>
   </data>
@@ -145,6 +139,6 @@
     <value>no price</value>
   </data>
   <data name="PcTipWhisper" xml:space="preserve">
-    <value>Writes the trade site's message for this listing into the game's chat</value>
+    <value>Double-click the listing to whisper its seller in the game's chat</value>
   </data>
 </root>

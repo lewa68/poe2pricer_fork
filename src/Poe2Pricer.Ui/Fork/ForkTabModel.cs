@@ -24,9 +24,10 @@ public sealed class ChatCommandModel : ObservableObject
     public string Key { get => key; set => SetProperty(ref key, value); }
 }
 
-// The Fork tab: the fork's settings (ForkSettings). "Save" refuses what does not work and
-// says what is the matter (Problem); what it takes, it writes and the running program binds
-// at once (ForkSettings.Changed).
+// The Fork tab: the fork's settings (ForkSettings), saved by the window's own "Save" (the
+// foot's button, SettingsViewModel.ForkSave → SaveWithProgram). That save refuses what does
+// not work and says what is the matter (Problem); what it takes, it writes and the running
+// program binds at once (ForkSettings.Changed).
 public sealed class ForkTabModel : ObservableObject
 {
     // The tolerance of the price check: a whole number in this range, in percent.
@@ -37,13 +38,11 @@ public sealed class ForkTabModel : ObservableObject
     private string priceCheckKey;
     private string searchRange;
     private string problem = "";
-    private bool saved;
 
     public ObservableCollection<ChatCommandModel> Commands { get; }
 
     public IRelayCommand AddCommand { get; }
     public IRelayCommand<ChatCommandModel> RemoveCommand { get; }
-    public IRelayCommand SaveCommand { get; }
 
     // Settings is the program's own: the keys it has taken do not work for the fork either,
     // its hook keeps the first binding of a key and drops the rest.
@@ -59,14 +58,6 @@ public sealed class ForkTabModel : ObservableObject
         {
             if (row is not null)
                 Commands.Remove(row);
-        });
-        SaveCommand = new RelayCommand(() =>
-        {
-            if (Collect() is { } taken)
-            {
-                taken.Save();
-                Saved = true;
-            }
         });
         Commands.CollectionChanged += RowsChanged;
         foreach (var row in Commands)
@@ -103,10 +94,17 @@ public sealed class ForkTabModel : ObservableObject
         private set => SetProperty(ref problem, value);
     }
 
-    public bool Saved
+    // What the window's "Save" of the foot does for this tab (SettingsViewModel.ForkSave):
+    // the settings written and null, or the problem text when a field does not hold what
+    // works - the whole save refuses then, as it does for the Waystones and Tablets tabs.
+    public string? SaveWithProgram()
     {
-        get => saved;
-        private set => SetProperty(ref saved, value);
+        if (Collect() is { } taken)
+        {
+            taken.Save();
+            return null;
+        }
+        return Problem;
     }
 
     // The settings as the fields hold them; null and Problem set when a field does not hold
@@ -146,10 +144,9 @@ public sealed class ForkTabModel : ObservableObject
         return null;
     }
 
-    // Any change ends "Saved" and clears what was refused: the fields are judged anew on saving.
+    // Any change clears what was refused: the fields are judged anew on saving.
     private void Changed()
     {
-        Saved = false;
         Problem = "";
     }
 

@@ -1,3 +1,4 @@
+using Poe2Pricer.Core.Fork;
 using Poe2Pricer.Core.PriceCheck;
 using Poe2Pricer.Ui.Fork;
 
@@ -5,7 +6,8 @@ namespace Poe2Pricer.Check;
 
 // The price check window (FORK.md): made from its XAML with the program's look - a resource
 // it could not find would be seen here - and laid out from the rules' lines. Drawn without
-// being shown; FORK_PICTURE=<file> keeps the picture to look at.
+// being shown; FORK_PICTURE=<file> keeps the picture to look at. Where it comes up is the
+// place its head was last dropped at (PriceCheckPlace), or beside the cursor without one.
 public static class PriceCheckWindowChecks
 {
     [Fact]
@@ -13,26 +15,7 @@ public static class PriceCheckWindowChecks
     {
         ForkFolder.With(() => RunOnTheWindowThread(() =>
         {
-            var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
-            var item = SampleRing.Make();
-            PriceSearch? asked = null;
-            var model = new PriceCheckModel
-            {
-                Item = item,
-                Stats = stats,
-                League = () => "Standard",
-                Search = (rows, _) =>
-                {
-                    asked = new PriceSearch(37,
-                    [
-                        new PriceListing("a", "Doom Coil", "Gold Ring", 12, "Divine Orb", "seller", "Char", true, "@seller Hi"),
-                        new PriceListing("b", "Grim Band", "Gold Ring", null, null, "other", null, false, null),
-                        new PriceListing("c", "", "Gold Ring", 340, "Chaos Orb", "third", "Three", false, "@third Hi"),
-                    ], "search-1");
-                    return Task.FromResult(asked);
-                },
-            };
-            model.Open(10);
+            var model = ModelOfTheRing();
             var window = new PriceCheckWindow();
             window.ShowFor(model, new System.Windows.Point(40, 40));
             try
@@ -50,6 +33,76 @@ public static class PriceCheckWindowChecks
                 window.Close();
             }
         }));
+    }
+
+    [Fact]
+    public static void TheWindowComesBackWhereItsHeadWasDropped()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            PriceCheckPlace.Save(900, 700);
+            var window = new PriceCheckWindow();
+            window.ShowFor(ModelOfTheRing(), new System.Windows.Point(120, 120));
+            try
+            {
+                // The dropped place is in screen pixels and the window's is in DIPs: at any
+                // DPI the two sit well apart, and the dropped one is far from beside the
+                // cursor, where the window would come up without a place.
+                That.True(window.Left > 300, $"the window comes back where it was left, not beside the cursor ({window.Left})");
+                That.True(window.Top > 250, $"the window comes back where it was left, not beside the cursor ({window.Top})");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }));
+    }
+
+    [Fact]
+    public static void WithoutADroppedPlaceItComesUpBesideTheCursor()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            var window = new PriceCheckWindow();
+            window.ShowFor(ModelOfTheRing(), new System.Windows.Point(120, 120));
+            try
+            {
+                That.True(window.Left > 120 && window.Left < 200, $"beside the cursor ({window.Left})");
+                That.True(window.Top > 120 && window.Top < 200, $"beside the cursor ({window.Top})");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }));
+    }
+
+    private static PriceSearch? asked;
+
+    // The model of the sample ring, with a search that answers at once.
+    private static PriceCheckModel ModelOfTheRing()
+    {
+        var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+        var item = SampleRing.Make();
+        asked = null;
+        var model = new PriceCheckModel
+        {
+            Item = item,
+            Stats = stats,
+            League = () => "Standard",
+            Search = (rows, _) =>
+            {
+                asked = new PriceSearch(37,
+                [
+                    new PriceListing("a", "Doom Coil", "Gold Ring", 12, "Divine Orb", "seller", "Char", true, "@seller Hi"),
+                    new PriceListing("b", "Grim Band", "Gold Ring", null, null, "other", null, false, null),
+                    new PriceListing("c", "", "Gold Ring", 340, "Chaos Orb", "third", "Three", false, "@third Hi"),
+                ], "search-1");
+                return Task.FromResult(asked);
+            },
+        };
+        model.Open(10);
+        return model;
     }
 
     private static void Write(System.Windows.Window window, string file)

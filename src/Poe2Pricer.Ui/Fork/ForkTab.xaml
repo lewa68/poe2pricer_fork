@@ -12,7 +12,6 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/Poe2Pricer.Ui;component/Themes/Theme.xaml"/>
       </ResourceDictionary.MergedDictionaries>
-      <BooleanToVisibilityConverter x:Key="Visible"/>
     </ResourceDictionary>
   </UserControl.Resources>
 
@@ -54,13 +53,8 @@
       </StackPanel>
     </GroupBox>
 
-    <!-- "Save" for the whole tab; green "saved" until the next change; what "Save" refused,
-         in red, until then. -->
-    <DockPanel Margin="0,2,0,0" LastChildFill="True">
-      <Button DockPanel.Dock="Left" Content="{views:Text Save}" Command="{Binding SaveCommand}" Style="{StaticResource SaveButton}" Margin="0"/>
-      <TextBlock DockPanel.Dock="Left" Text="{fork:ForkText Saved}" Foreground="{StaticResource Ok}" VerticalAlignment="Center" Margin="10,0,0,0"
-                 Visibility="{Binding Saved, Converter={StaticResource Visible}}"/>
-      <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Warning}" TextWrapping="Wrap" MaxWidth="480" VerticalAlignment="Center" Margin="10,0,0,0"/>
-    </DockPanel>
+    <!-- What the window's "Save" (the foot's button) refused of this tab, in red, until the
+         next change; saved is what the foot's own line says. -->
+    <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Warning}" TextWrapping="Wrap" MaxWidth="480" Margin="0,2,0,0"/>
   </StackPanel>
 </UserControl>

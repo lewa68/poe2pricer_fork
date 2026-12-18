@@ -55,7 +55,7 @@ public static class ForkTabCheck
     }
 
     [Fact]
-    public static void SaveWritesTheFileAndTellsTheProgram()
+    public static void SavingWithTheFootsSaveWritesTheFileAndTellsTheProgram()
     {
         ForkFolder.With(() =>
         {
@@ -63,17 +63,19 @@ public static class ForkTabCheck
             model.Commands[0].Key = "Ctrl+Alt+H";
             var told = 0;
             ForkSettings.Changed += () => told++;
-            model.SaveCommand.Execute(null);
-            That.True(model.Saved, "\"saved\" is shown");
+            That.Null(model.SaveWithProgram(), "what works is saved, with no problem to tell");
             That.Equal(1, told, "the running program is told");
             That.Equal(new ChatCommand("Ctrl+Alt+H", "/hideout"), ForkSettings.Load(out _).ChatCommands.Single(), "stored the way the hook reads it");
 
             model.Commands[0].Text = "/exit";
-            That.False(model.Saved, "a change ends \"saved\"");
             model.Commands.Add(new ChatCommandModel("", ""));
-            model.SaveCommand.Execute(null);
-            That.False(model.Saved, "what is refused is not \"saved\"");
+            That.Equal(ForkTexts.Get("ProblemEmptyCommand"), model.SaveWithProgram(), "what does not work is named, not saved");
             That.Equal(1, told, "and the program is not told");
+            That.Equal(new ChatCommand("Ctrl+Alt+H", "/hideout"), ForkSettings.Load(out _).ChatCommands.Single(), "what was saved before stands");
+
+            model.Commands[1].Key = "F6";
+            model.Commands[1].Text = "/global 5";
+            That.Equal("", model.Problem, "a change clears what was refused");
         });
     }
 

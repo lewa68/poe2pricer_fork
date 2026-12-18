@@ -14,4 +14,7 @@ public partial class ForkTab : UserControl
         // The program's settings as saved: what the hook holds besides the fork's keys.
         DataContext = new ForkTabModel(ForkSettings.Load(out var problem), Settings.Load(), problem);
     }
+
+    // For the window's "Save": the model whose settings it writes along (MainWindow wires it).
+    public ForkTabModel Model => (ForkTabModel)DataContext;
 }

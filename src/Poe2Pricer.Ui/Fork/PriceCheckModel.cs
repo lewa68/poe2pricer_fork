@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Windows.Input;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Poe2Pricer.Core;
@@ -71,6 +73,12 @@ public sealed class PriceCheckListing(PriceListing listing)
     public string What => string.Join(" ", new[] { listing.Name, listing.Type }.Where(part => part.Length > 0));
 
     public bool CanWhisper => listing.Whisper is { Length: > 0 };
+
+    // The row's hand and hint say that a double click whispers to the seller; a listing
+    // without a whisper does nothing, and says nothing either.
+    public Cursor? Hand => CanWhisper ? Cursors.Hand : null;
+
+    public string? Tip => CanWhisper ? ForkTexts.Get("PcTipWhisper") : null;
 }
 
 // The price check window (FORK.md, "Прайс-чек"): the item's lines with the Pseudo preset's
@@ -147,6 +155,24 @@ public sealed class PriceCheckModel : ObservableObject
     }
 
     public string Title => Item.Rarity == ItemRarity.Rare && Item.Name is { Length: > 0 } name ? name : Item.BaseType;
+
+    // The colour of the item's name, as the game paints names by rarity.
+    public Brush TitleBrush
+    {
+        get
+        {
+            var colour = Item.Rarity switch
+            {
+                ItemRarity.Unique => Color.FromRgb(0xAF, 0x60, 0x25),
+                ItemRarity.Rare => Color.FromRgb(0xFF, 0xFF, 0x77),
+                ItemRarity.Magic => Color.FromRgb(0x88, 0x88, 0xFF),
+                _ => Color.FromRgb(0xFF, 0xFF, 0xFF),
+            };
+            var brush = new SolidColorBrush(colour);
+            brush.Freeze();
+            return brush;
+        }
+    }
 
     public string About
     {

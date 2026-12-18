@@ -907,9 +907,10 @@
         </StackPanel>
         </ScrollViewer>
       </TabItem>
-      <!-- Fork: the fork's settings, in a tab of its own (FORK.md). -->
+      <!-- Fork: the fork's settings, in a tab of its own (FORK.md); no "Save" of its own - the
+           foot's button saves this tab too (MainWindow wires ForkSave). -->
       <TabItem Header="{fork:ForkText Tab}" Style="{StaticResource Tab}">
-        <fork:ForkTab/>
+        <fork:ForkTab x:Name="forkTab"/>
       </TabItem>
     </TabControl>
     </Grid>

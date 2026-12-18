@@ -37,6 +37,10 @@ public partial class MainWindow : Window
             titleIcon.Source = sizes.Where(f => f.PixelWidth >= TitleIconPixels).MinBy(f => f.PixelWidth) ?? Icon;
         }
         PricerChrome.Attach(this, frame);
+        // Fork: the fork's tab is saved by the same "Save" as this page (the foot's button):
+        // what its fields hold goes to the fork's own file, what does not work refuses the
+        // save and the status line says why.
+        model.Settings.ForkSave = forkTab.Model.SaveWithProgram;
         model.Rumours.RowAdded += rumourScroll.ScrollToEnd;
         // "Browse…": the file dialog opens where the path in the field points.
         model.Settings.PickGameConfig = current =>

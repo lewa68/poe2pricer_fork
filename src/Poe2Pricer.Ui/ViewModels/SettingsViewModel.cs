@@ -205,6 +205,11 @@ public sealed class SettingsViewModel : ObservableObject
     public Func<(bool Valid, Core.Tablets.TabletSettings Settings)>? TabletsSource { get; set; }
     public event Action? ReloadPrices;
 
+    // Fork: the fork's tab (ForkTab), saved along with this page. The hook writes the fork's
+    // settings and says why it could not - its own texts - or null when all is in order; null:
+    // there is no fork tab (tests).
+    public Func<string?>? ForkSave { get; set; }
+
     public LeagueChoice League
     {
         get => league;
@@ -454,6 +459,14 @@ public sealed class SettingsViewModel : ObservableObject
         {
             // The field marked red stands on another tab: it is named (review before 1.2.0).
             report(StatusMessage.Error(Texts.Get("InvalidInTab", Texts.Get(waystones is { Valid: false } ? "TabWaystones" : "TabTablets"))));
+            return false;
+        }
+        // Fork: the fork's settings go to their own file; a field that does not hold what
+        // works refuses the whole save, as with the Waystones and Tablets tabs, and the line
+        // of the fork's tab names what is the matter.
+        if (ForkSave?.Invoke() is { } forkProblem)
+        {
+            report(StatusMessage.Error(forkProblem));
             return false;
         }
         var next = settings with
