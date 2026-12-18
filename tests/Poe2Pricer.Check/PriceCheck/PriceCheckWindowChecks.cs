@@ -24,6 +24,11 @@ public static class PriceCheckWindowChecks
                 That.True(model.Rows.Count >= 4, $"the item's lines are in the window ({model.Rows.Count})");
                 That.Equal(37, asked?.Total, "the search was asked for by itself");
                 That.Equal(3, model.Listings.Count, "the listings are shown");
+                That.True(model.HasEstimate, "the priced listings give an estimate");
+                That.Equal("≈ 14", model.EstimatePrice, "the middle price of the currency most of them are in");
+                That.Equal("Divine Orb", model.EstimateCurrency);
+                That.True(model.EstimateReliability.Contains("Low"), "two listings are a small sample");
+                That.True(model.CardLines.Count >= 2, $"the card says what the item is ({model.CardLines.Count})");
                 window.UpdateLayout();
                 if (Environment.GetEnvironmentVariable("FORK_PICTURE") is { Length: > 0 } file)
                     Write(window, file);
@@ -90,12 +95,12 @@ public static class PriceCheckWindowChecks
             Item = item,
             Stats = stats,
             League = () => "Standard",
-            Search = (rows, _) =>
+            Search = (query, _) =>
             {
                 asked = new PriceSearch(37,
                 [
-                    new PriceListing("a", "Doom Coil", "Gold Ring", 12, "Divine Orb", "seller", "Char", true, "@seller Hi"),
-                    new PriceListing("b", "Grim Band", "Gold Ring", null, null, "other", null, false, null),
+                    new PriceListing("a", "Doom Coil", "Gold Ring", 12, "Divine Orb", "seller", "Char", true, "@seller Hi", 81, 20, DateTime.UtcNow - TimeSpan.FromHours(10)),
+                    new PriceListing("b", "Grim Band", "Gold Ring", 16, "Divine Orb", "other", null, false, null),
                     new PriceListing("c", "", "Gold Ring", 340, "Chaos Orb", "third", "Three", false, "@third Hi"),
                 ], "search-1");
                 return Task.FromResult(asked);

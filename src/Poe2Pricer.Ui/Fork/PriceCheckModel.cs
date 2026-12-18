@@ -12,7 +12,8 @@ using Poe2Pricer.Core.PriceCheck;
 namespace Poe2Pricer.Ui.Fork;
 
 // One line of the item's stats in the price check window: whether it goes into the search,
-// and the range the search takes for it (the fields; what is typed counts when it is a number).
+// and the range the search takes for it (the fields of the side panel; what is typed counts
+// when it is a number).
 public sealed class PriceCheckRow(StatRow stat) : ObservableObject
 {
     private bool selected = stat.Selected;
@@ -24,6 +25,15 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     public string Text => Stat.Text;
 
     public string Source => Stat.Source;
+
+    // "P1"/"S7" left of the line, "I"/"E"/"R" for the implicit, the enchant and the rune;
+    // empty for the pseudo rows.
+    public string TierLabel => Stat.TierLabel;
+
+    public bool Hidden => Stat.Hidden;
+
+    // The line's value, as the chip shows it.
+    public string ValueText => double.IsNaN(Stat.Value) ? "" : Stat.Value.ToString("0.##", CultureInfo.InvariantCulture);
 
     // The trade site knows the text: the line can go into the search.
     public bool Searchable => Stat.Ids.Count > 0;
@@ -61,7 +71,7 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     }
 }
 
-// One listing as the window shows it.
+// One listing as the window shows it: the table's row.
 public sealed class PriceCheckListing(PriceListing listing)
 {
     public PriceListing Listing => listing;
@@ -72,19 +82,49 @@ public sealed class PriceCheckListing(PriceListing listing)
 
     public string What => string.Join(" ", new[] { listing.Name, listing.Type }.Where(part => part.Length > 0));
 
+    public string Ilvl => listing.ItemLevel > 0 ? listing.ItemLevel.ToString(CultureInfo.InvariantCulture) : "";
+
+    public string Quality => listing.Quality.ToString(CultureInfo.InvariantCulture) + "%";
+
+    // How long ago the listing went up: minutes, hours, days, months.
+    public string Listed
+    {
+        get
+        {
+            if (listing.ListedAt is not { } at)
+                return "";
+            var age = DateTime.UtcNow - at;
+            return age < TimeSpan.FromHours(1) ? ForkTexts.Get("PcAgeMinutes", (long)age.TotalMinutes)
+                : age < TimeSpan.FromHours(48) ? ForkTexts.Get("PcAgeHours", (long)age.TotalHours)
+                : age < TimeSpan.FromDays(60) ? ForkTexts.Get("PcAgeDays", (long)age.TotalDays)
+                : ForkTexts.Get("PcAgeMonths", (long)(age.TotalDays / 30));
+        }
+    }
+
     public bool CanWhisper => listing.Whisper is { Length: > 0 };
 
     // The row's hand and hint say that a double click whispers to the seller; a listing
     // without a whisper does nothing, and says nothing either.
     public Cursor? Hand => CanWhisper ? Cursors.Hand : null;
 
-    public string? Tip => CanWhisper ? ForkTexts.Get("PcTipWhisper") : null;
+    public string? Tip => CanWhisper ? ForkTexts.Get("PcTipWhisperWhat", What) : What is { Length: > 0 } what ? what : null;
 }
 
-// The price check window (FORK.md, "Прайс-чек"): the item's lines with the Pseudo preset's
-// selection and ranges (StatRules), the presets, the tolerance, the search and its listings.
-// The program is asked for the search itself (Search) and told when a whisper is to go to
-// the game's chat (WhisperAsked).
+// One line of the "raises"/"lowers the estimate" lists: the mod's text and its factor.
+public sealed record EstimateSignal(string Text, string Factor);
+
+// One choice of the pickers: what the site names the option by (Id) and what the window
+// calls it (Name).
+public sealed record Choice(string Id, string Name);
+
+// One line of the item's card: the label ("Item level") and the value ("80").
+public sealed record CardLine(string Label, string Value);
+
+// The price check window (FORK.md, "Прайс-чек") in the trade overlay's make-up: the item's
+// card, its lines as chips with the tier left and the value right, the estimate out of the
+// found listings, the pickers of the search and the listings as a table; the side panel holds
+// the rarity and every line's bounds. The program is asked for the search itself (Search) and
+// told when a whisper is to go to the game's chat (WhisperAsked).
 public sealed class PriceCheckModel : ObservableObject
 {
     private IReadOnlyList<StatRow> all = [];
@@ -92,13 +132,17 @@ public sealed class PriceCheckModel : ObservableObject
     private string range = "10";
     private string status = "";
     private string? searchId;
+    private PriceOptions options = new();
+    private bool showHidden;
+    private bool autoApply;
+    private HashSet<(string Type, string Text)> suggested = [];
 
     public required ClipboardItem Item { get; init; }
 
     public required TradeStats Stats { get; init; }
 
-    // Searches for the lines taken; what goes wrong is the answer's Problem.
-    public required Func<IReadOnlyList<StatRow>, CancellationToken, Task<PriceSearch>> Search { get; init; }
+    // Asks the site: the query is made here, out of the taken lines and the pickers' options.
+    public required Func<PriceQuery, CancellationToken, Task<PriceSearch>> Search { get; init; }
 
     // The league the program knows: the trade site's page of the search is opened by it.
     public required Func<string> League { get; init; }
@@ -124,6 +168,14 @@ public sealed class PriceCheckModel : ObservableObject
 
     public IRelayCommand CloseCommand { get; }
 
+    public IRelayCommand HiddenCommand { get; }
+
+    public IRelayCommand AutoApplyCommand { get; }
+
+    public IRelayCommand SuggestCommand { get; }
+
+    public IRelayCommand<PriceCheckRow> ToggleCommand { get; }
+
     public IRelayCommand<PriceCheckListing> WhisperCommand { get; }
 
     public IRelayCommand TradeSiteCommand { get; }
@@ -134,6 +186,21 @@ public sealed class PriceCheckModel : ObservableObject
         BaseCommand = new RelayCommand(() => Take(Preset.BaseItem));
         SearchCommand = new RelayCommand(() => _ = SearchAsync());
         CloseCommand = new RelayCommand(() => CloseAsked?.Invoke());
+        HiddenCommand = new RelayCommand(() => ShowHidden = !ShowHidden);
+        AutoApplyCommand = new RelayCommand(() => AutoApply = !AutoApply);
+        ToggleCommand = new RelayCommand<PriceCheckRow>(row =>
+        {
+            // A click on the chip ticks or unticks the line, as the game's price checks do.
+            if (row is { Searchable: true })
+                row.Selected = !row.Selected;
+        });
+        SuggestCommand = new RelayCommand(() =>
+        {
+            // What the estimate's own signals say: only the raising lines stay in the search.
+            foreach (var row in Rows)
+                row.Selected = suggested.Contains((row.Stat.Type, row.Stat.Text)) && row.Searchable;
+            _ = SearchAsync();
+        });
         WhisperCommand = new RelayCommand<PriceCheckListing>(row =>
         {
             if (row is { CanWhisper: true })
@@ -147,12 +214,15 @@ public sealed class PriceCheckModel : ObservableObject
         });
     }
 
-    // The item's lines, the Pseudo preset's selection and the tolerance as it is set.
+    // The item's lines, the Quick price preset's selection and the tolerance as it is set.
     public void Open(int tolerance)
     {
         range = tolerance.ToString(CultureInfo.InvariantCulture);
+        MakeCard();
         Take(Preset.Pseudo);
     }
+
+    public string HeaderTitle => ForkTexts.Get("PcHeader", League() is { Length: > 0 } league ? league : "—");
 
     public string Title => Item.Rarity == ItemRarity.Rare && Item.Name is { Length: > 0 } name ? name : Item.BaseType;
 
@@ -174,41 +244,128 @@ public sealed class PriceCheckModel : ObservableObject
         }
     }
 
-    public string About
+    // The card under the name plate: what the item is, level by level and number by number.
+    public IReadOnlyList<CardLine> CardLines { get; private set; } = [];
+
+    // The count of the item's own modifiers, the tag that says whether the item can still be
+    // changed, and the toggle of the hidden lines.
+    public string ModifiersText => ForkTexts.Get("PcModifiers", Item.Explicits.Count);
+
+    public string ModifiableText => ForkTexts.Get(Item.Corrupted ? "PcCorrupted" : "PcModifiable");
+
+    public bool ShowHidden
     {
-        get
+        get => showHidden;
+        set
         {
-            var parts = new List<string>();
-            if (Title != Item.BaseType)
-                parts.Add(Item.BaseType);
-            parts.Add(Item.ItemClass);
-            parts.Add(ForkTexts.Get("PcLevel", Item.ItemLevel));
-            if (Item.Quality > 0)
-                parts.Add(ForkTexts.Get("PcQuality", Item.Quality));
-            if (Item.Sockets > 0)
-                parts.Add(ForkTexts.Get("PcAboutSockets", Item.Sockets));
-            if (Item.Corrupted)
-                parts.Add(ForkTexts.Get("PcCorrupted"));
-            return string.Join(" · ", parts);
+            if (SetProperty(ref showHidden, value))
+            {
+                Show(StatRules.WithRange(all, Percent), keepSelection: true);
+                OnPropertyChanged(nameof(HiddenToggleText));
+            }
         }
     }
 
-    // The damage a weapon does in a second; nothing for the rest.
-    public string Damage
+    public string HiddenToggleText => ForkTexts.Get(ShowHidden ? "PcCollapseHidden" : "PcShowHidden", all.Count(line => line.Hidden));
+
+    public bool AutoApply
     {
-        get
+        get => autoApply;
+        set
         {
-            if (Item.AttacksPerSecond is not { } perSecond || Item.Damage.Count == 0)
-                return "";
-            double Per(IEnumerable<ItemDamage> kinds) => kinds.Average(d => (d.Min + d.Max) / 2) * perSecond;
-            var physical = Item.Damage.Where(d => d.Kind == "physical").ToArray();
-            var elemental = Item.Damage.Where(d => d.Kind is "fire" or "cold" or "lightning").ToArray();
-            if (physical.Length + elemental.Length == 0)
-                return "";
-            var pdps = physical.Length > 0 ? Per(physical) : 0;
-            var edps = elemental.Length > 0 ? Per(elemental) : 0;
-            return ForkTexts.Get("PcDps", PriceCheckRow.Show(pdps), PriceCheckRow.Show(edps), PriceCheckRow.Show(pdps + edps));
+            if (SetProperty(ref autoApply, value))
+                OnPropertyChanged(nameof(AutoApplyText));
         }
+    }
+
+    public string AutoApplyText => ForkTexts.Get(AutoApply ? "PcAutoApplyOn" : "PcAutoApplyOff");
+
+    // The estimate out of the found listings: the middle price of the currency most of the
+    // priced listings are in, its spread, and how much the sample can be trusted. Our own
+    // reckoning - the trade overlay's estimate comes from a backend of its own (FORK.md).
+    public string EstimatePrice { get; private set; } = "";
+
+    public string EstimateRange { get; private set; } = "";
+
+    public string EstimateReliability { get; private set; } = "";
+
+    public bool HasEstimate => EstimatePrice.Length > 0;
+
+    public bool HasRaises => Raises.Count > 0;
+
+    public bool HasLowers => Lowers.Count > 0;
+
+    public IReadOnlyList<EstimateSignal> Raises { get; private set; } = [];
+
+    public IReadOnlyList<EstimateSignal> Lowers { get; private set; } = [];
+
+    // The currency the estimate is reckoned in ("Divine Orb").
+    public string EstimateCurrency { get; private set; } = "";
+
+    // The pickers of the search: the prices' currency, the listings' state, how long ago they
+    // went up, the rarity. A change asks the site anew.
+    public IReadOnlyList<Choice> CurrencyChoices { get; } = Named(
+        ("", "PcCurrencyEquiv"), ("exalted_divine", "PcCurrencyExDiv"), ("exalted", "PcCurrencyExalted"), ("divine", "PcCurrencyDivine"),
+        ("chaos", "PcCurrencyChaos"), ("regal", "PcCurrencyRegal"), ("vaal", "PcCurrencyVaal"), ("alch", "PcCurrencyAlch"),
+        ("transmute", "PcCurrencyTransmute"), ("aug", "PcCurrencyAug"), ("annul", "PcCurrencyAnnul"), ("mirror", "PcCurrencyMirror"));
+
+    public IReadOnlyList<Choice> StatusChoices { get; } = Named(
+        ("securable", "PcStatusSecurable"), ("available", "PcStatusAvailable"), ("online", "PcStatusOnline"), ("any", "PcStatusAny"));
+
+    public IReadOnlyList<Choice> ListedChoices { get; } = Named(
+        ("", "PcListedAny"), ("1hour", "PcListed1h"), ("3hours", "PcListed3h"), ("12hours", "PcListed12h"), ("1day", "PcListed1d"),
+        ("3days", "PcListed3d"), ("1week", "PcListed1w"), ("2weeks", "PcListed2w"), ("1month", "PcListed1m"), ("2months", "PcListed2m"));
+
+    public IReadOnlyList<Choice> RarityChoices { get; } = Named(
+        ("", "PcRarityAny"), ("normal", "PcRarityNormal"), ("magic", "PcRarityMagic"), ("rare", "PcRarityRare"),
+        ("nonunique", "PcRarityNonUnique"), ("unique", "PcRarityUnique"));
+
+    private static IReadOnlyList<Choice> Named(params (string Id, string Key)[] pairs) =>
+        pairs.Select(pair => new Choice(pair.Id, ForkTexts.Get(pair.Key))).ToArray();
+
+    public Choice CurrencyChoice
+    {
+        get => Pick(CurrencyChoices, options.Currency);
+        set { options = options with { Currency = value?.Id ?? "" }; SearchAgain(); }
+    }
+
+    public Choice StatusChoice
+    {
+        get => Pick(StatusChoices, options.Status);
+        set { options = options with { Status = value?.Id ?? "securable" }; SearchAgain(); }
+    }
+
+    public Choice ListedChoice
+    {
+        get => Pick(ListedChoices, options.Listed);
+        set { options = options with { Listed = value?.Id ?? "" }; SearchAgain(); }
+    }
+
+    public Choice RarityChoice
+    {
+        get => Pick(RarityChoices, options.Rarity);
+        set { options = options with { Rarity = value?.Id ?? "" }; SearchAgain(); }
+    }
+
+    // The choice of a list by the option's id; the first when nothing is set.
+    private static Choice Pick(IReadOnlyList<Choice> choices, string id) =>
+        choices.FirstOrDefault(choice => choice.Id == id) ?? choices[0];
+
+    private static IReadOnlyList<(string Id, string Name)> Choices(params string[] names)
+    {
+        (string, string)[] ids = [("", ""), ("", "exalted_divine"), ("exalted", ""), ("divine", "chaos"), ("chaos", "regal"), ("vaal", "alch"),
+            ("transmute", "aug"), ("annul", "mirror"), ("1hour", "3hours"), ("12hours", "1day"), ("3days", "1week"), ("2weeks", "1month")];
+        // The ids of the site, by the order the names come in.
+        string[] byName =
+        [
+            "", "exalted_divine", "exalted", "divine", "chaos", "regal", "vaal", "alch", "transmute", "aug", "annul", "mirror",
+            "securable", "available", "online", "any",
+            "", "1hour", "3hours", "12hours", "1day", "3days", "1week", "2weeks", "1month", "2months",
+            "", "normal", "magic", "rare", "nonunique", "unique",
+        ];
+        var all = names.Select((name, index) => (Id: byName[index], Name: ForkTexts.Get(name))).ToList();
+        all.Reverse();
+        return all;
     }
 
     // The tolerance in percent, as the field holds it.
@@ -242,7 +399,10 @@ public sealed class PriceCheckModel : ObservableObject
     {
         var percent = int.TryParse(range.Trim(), out var parsed) ? Math.Clamp(parsed, 0, 90) : 10;
         Show(StatRules.WithPreset(Item, Stats, percent, preset), keepSelection: false);
+        EstimateSignals();
     }
+
+    private int Percent => int.TryParse(range.Trim(), out var parsed) ? Math.Clamp(parsed, 0, 90) : 10;
 
     private void Show(IReadOnlyList<StatRow> lines, bool keepSelection)
     {
@@ -253,7 +413,7 @@ public sealed class PriceCheckModel : ObservableObject
             : null;
         all = lines;
         Rows.Clear();
-        foreach (var line in lines.Where(l => !l.Hidden))
+        foreach (var line in lines.Where(l => ShowHidden || !l.Hidden))
         {
             var row = new PriceCheckRow(line);
             if (chosen is not null && chosen.TryGetValue((line.Type, line.Text), out var selected))
@@ -261,7 +421,78 @@ public sealed class PriceCheckModel : ObservableObject
             Rows.Add(row);
         }
         OnPropertyChanged(nameof(Range));
+        OnPropertyChanged(nameof(HiddenToggleText));
     }
+
+    // The card: the numbers of the head block, the damage a weapon does in a second, the
+    // skills the item grants. Nothing for what the item does not have.
+    private void MakeCard()
+    {
+        var lines = new List<CardLine>
+        {
+            new(ForkTexts.Get("PcCardRarity"), ForkTexts.Get("PcRarity" + Item.Rarity)),
+            new(ForkTexts.Get("PcCardItemLevel"), Item.ItemLevel.ToString(CultureInfo.InvariantCulture)),
+        };
+        if (Item.RequiredLevel is { } level)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardRequires"), level.ToString(CultureInfo.InvariantCulture)));
+        if (Item.Quality > 0)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardQuality"), "+" + Item.Quality + "%"));
+        if (Item.Sockets > 0)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardSockets"), Item.Sockets.ToString(CultureInfo.InvariantCulture)));
+        if (Item.Armour is { } armour)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardArmour"), Shown(armour)));
+        if (Item.Evasion is { } evasion)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardEvasion"), Shown(evasion)));
+        if (Item.EnergyShield is { } shield)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardEnergyShield"), Shown(shield)));
+        if (Item.BlockChance is { } block)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardBlock"), Shown(block) + "%"));
+        if (Item.AttacksPerSecond is { } perSecond)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardAps"), Shown(perSecond)));
+        if (Item.CriticalHitChance is { } crit)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardCrit"), Shown(crit) + "%"));
+        if (Item.AttacksPerSecond is { } speed && Item.Damage.Count > 0)
+        {
+            double Per(IEnumerable<ItemDamage> kinds) => kinds.Average(damage => (damage.Min + damage.Max) / 2) * speed;
+            var physical = Item.Damage.Where(damage => damage.Kind == "physical").ToArray();
+            var elemental = Item.Damage.Where(damage => damage.Kind is "fire" or "cold" or "lightning").ToArray();
+            var physicalDps = physical.Length > 0 ? Per(physical) : 0;
+            var elementalDps = elemental.Length > 0 ? Per(elemental) : 0;
+            if (physical.Length > 0)
+                lines.Add(new CardLine(ForkTexts.Get("PcCardPhysDps"), Shown(physicalDps)));
+            if (elemental.Length > 0)
+                lines.Add(new CardLine(ForkTexts.Get("PcCardElemDps"), Shown(elementalDps)));
+            if (physical.Length + elemental.Length > 0)
+                lines.Add(new CardLine(ForkTexts.Get("PcCardTotalDps"), Shown(physicalDps + elementalDps)));
+        }
+        foreach (var skill in Item.Implicits.Concat(Item.Explicits).Concat(Item.Enchants)
+                     .Where(mod => mod.Text.StartsWith("Grants Skill", StringComparison.Ordinal)))
+            lines.Add(new CardLine(ForkTexts.Get("PcCardGranted"), skill.Text["Grants Skill:".Length..].Trim()));
+        CardLines = lines;
+        OnPropertyChanged(nameof(CardLines));
+    }
+
+    private static string Shown(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // What the item's own tiers say of the estimate: the top tiers raise it, the last ones
+    // lower it. A plain reckoning of our own - no prices per mod are known here (FORK.md).
+    private void EstimateSignals()
+    {
+        var tiers = all.Where(line => line.Type == "explicit" && !line.Hidden && line.TierLabel.Length > 1).ToList();
+        Raises = [.. tiers.Where(line => line.TierLabel[1..] is "1" or "2")
+            .OrderBy(line => line.TierLabel).Take(4)
+            .Select(line => new EstimateSignal(line.Text, line.TierLabel[1..] == "1" ? "×1.10" : "×1.05"))];
+        Lowers = [.. tiers.Where(line => line.TierLabel[1..] is "7" or "8")
+            .OrderByDescending(line => line.TierLabel).Take(3)
+            .Select(line => new EstimateSignal(line.Text, "×0.95"))];
+        suggested = [.. Raises.Select(signal => ("explicit", signal.Text))];
+        OnPropertyChanged(nameof(Raises));
+        OnPropertyChanged(nameof(Lowers));
+        OnPropertyChanged(nameof(HasRaises));
+        OnPropertyChanged(nameof(HasLowers));
+    }
+
+    private void SearchAgain() => _ = SearchAsync();
 
     public async Task SearchAsync()
     {
@@ -273,8 +504,9 @@ public sealed class PriceCheckModel : ObservableObject
         try
         {
             // The hidden lines go into the search too: the rules keep them for a reason.
-            var taken = Rows.Select(r => r.Taken()).Concat(all.Where(l => l.Hidden && l.Selected)).ToArray();
-            var found = await Search(taken, token);
+            var taken = Rows.Where(row => !row.Hidden).Select(row => row.Taken())
+                .Concat(all.Where(line => line.Hidden && line.Selected)).ToArray();
+            var found = await Search(StatRules.Query(Item, taken, options), token);
             if (token.IsCancellationRequested)
                 return; // a newer search took over; it tells what came of it
             Apply(found);
@@ -285,16 +517,59 @@ public sealed class PriceCheckModel : ObservableObject
         }
     }
 
-    // What the search said: the listings of the answer, its id (the trade site opens by it) and
-    // the line of the status. The window thread's to call.
+    // What the search said: the listings of the answer, its id (the trade site opens by it),
+    // the estimate out of the priced listings, and the line of the status. The window
+    // thread's to call.
     public void Apply(PriceSearch found)
     {
         Listings.Clear();
         foreach (var listing in found.Listings)
             Listings.Add(new PriceCheckListing(listing));
         SearchId = found.SearchId;
+        Estimate(found.Listings);
         Status = found.Problem is { } problem
             ? ForkTexts.Get("PcFailed", problem)
-            : found.Total == 0 ? ForkTexts.Get("PcNoListings") : ForkTexts.Get("PcListings", found.Total, found.Listings.Count);
+            : found.Total == 0 ? ForkTexts.Get("PcNoListings") : ForkTexts.Get("PcResults", found.Listings.Count, found.Total);
+    }
+
+    // The middle price of the currency most of the priced listings are in, the spread, and
+    // how much to trust it: by the count of the sample alone - eight and more are High, four
+    // Medium, fewer Low.
+    private void Estimate(IReadOnlyList<PriceListing> listings)
+    {
+        var priced = listings.Where(listing => listing.Amount is { } && listing.Currency is { Length: > 0 })
+            .Select(listing => (listing.Amount!.Value, listing.Currency!)).ToArray();
+        var currency = priced.GroupBy(listing => listing.Item2)
+            .OrderByDescending(group => group.Count()).FirstOrDefault();
+        if (currency is not { } group || group.Count() < 2)
+        {
+            EstimatePrice = EstimateRange = EstimateReliability = "";
+            EstimateCurrency = "";
+            OnPropertyChanged(nameof(HasEstimate));
+            OnPropertyChanged(nameof(EstimatePrice));
+            OnPropertyChanged(nameof(EstimateRange));
+            OnPropertyChanged(nameof(EstimateReliability));
+            return;
+        }
+        var values = group.Select(listing => listing.Item1).OrderBy(value => value).ToArray();
+        var middle = values.Length % 2 == 1 ? values[values.Length / 2] : (values[values.Length / 2 - 1] + values[values.Length / 2]) / 2m;
+        EstimatePrice = "≈ " + middle.ToString("0.##", CultureInfo.CurrentCulture);
+        EstimateCurrency = group.Key;
+        EstimateRange = ForkTexts.Get("PcEstimateRange", values[0].ToString("0.##", CultureInfo.CurrentCulture),
+            values[^1].ToString("0.##", CultureInfo.CurrentCulture), Short(group.Key));
+        EstimateReliability = ForkTexts.Get("PcEstimateReliability",
+            ForkTexts.Get(values.Length >= 8 ? "PcReliabilityHigh" : values.Length >= 4 ? "PcReliabilityMedium" : "PcReliabilityLow"));
+        OnPropertyChanged(nameof(HasEstimate));
+        OnPropertyChanged(nameof(EstimatePrice));
+        OnPropertyChanged(nameof(EstimateCurrency));
+        OnPropertyChanged(nameof(EstimateRange));
+        OnPropertyChanged(nameof(EstimateReliability));
+    }
+
+    // The currency's name, cut the way the estimate line shows it: the last word ("Orb").
+    private static string Short(string currency)
+    {
+        var words = currency.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 1 ? words[^1].ToLowerInvariant() : currency.ToLowerInvariant();
     }
 }

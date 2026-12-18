@@ -19,7 +19,7 @@ public static class PriceCheckClientChecks
         """;
 
     private const string Fetched = """
-        {"result":[{"id":"l1","item":{"name":"Doom Bolt","typeLine":"Leatherbound Armour"},"listing":{"price":{"type":"~price","amount":12,"currency":"divine"},"account":{"name":"seller","lastCharacterName":"Char","online":{"status":"online"}},"whisper":"@seller Hi, I would like to buy your Doom Bolt"}},{"id":"l2","item":{"typeLine":"Gold Ring"},"listing":{"price":{"amount":340,"currency":"chaos"},"account":{"name":"other"}}}]}
+        {"result":[{"id":"l1","item":{"name":"Doom Bolt","typeLine":"Leatherbound Armour","ilvl":81,"properties":[{"name":"Quality","values":[["+20%",1]]}]},"listing":{"indexed":"2026-12-18T15:26:45Z","price":{"type":"~price","amount":12,"currency":"divine"},"account":{"name":"seller","lastCharacterName":"Char","online":{"status":"online"}},"whisper":"@seller Hi, I would like to buy your Doom Bolt"}},{"id":"l2","item":{"typeLine":"Gold Ring","ilvl":79},"listing":{"price":{"amount":340,"currency":"chaos"},"account":{"name":"other"}}}]}
         """;
 
     [Fact]
@@ -48,11 +48,17 @@ public static class PriceCheckClientChecks
             That.Equal("Char", first.Character);
             That.True(first.Online, "the seller is in the game");
             That.Equal("@seller Hi, I would like to buy your Doom Bolt", first.Whisper, "the message the site wrote");
+            That.Equal(81, first.ItemLevel, "the item level of the listed copy");
+            That.Equal(20, first.Quality, "the quality of the listed copy");
+            That.True(first.ListedAt is not null, "when the listing went up");
             var second = found.Listings[1];
             That.Equal("", second.Name, "a normal item has no name");
             That.Equal("340 Chaos Orb", second.Price);
             That.False(second.Online, "no word of being online");
             That.Null(second.Whisper, "no message written");
+            That.Equal(79, second.ItemLevel);
+            That.Equal(0, second.Quality, "no property said, no quality");
+            That.True(second.ListedAt is null, "no word of when it went up");
         });
         List<(string, string)> wanted = [("POST", "/api/trade2/search/poe2/Standard"), ("GET", "/api/trade2/data/static"), ("GET", "/api/trade2/fetch/l1,l2?query=abc123&realm=poe2")];
         That.Equal(wanted.Select(x => x), site.Asked.Select(x => (x.Method, x.Place)), "what was asked, in that order: the search, the currency names, the listings");

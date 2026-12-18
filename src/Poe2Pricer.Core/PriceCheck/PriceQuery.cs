@@ -10,6 +10,20 @@ public sealed record PriceQuery(string Json)
     public bool OnlyType { get; init; }
 }
 
+// What the window's pickers ask the search for, what the trade site names its options by.
+// An empty text: the option is not asked for (any currency, any time, any rarity). The status
+// is "securable" (instant buyout) unless the window says otherwise.
+public sealed record PriceOptions
+{
+    public string Status { get; init; } = "securable";
+
+    public string Currency { get; init; } = "";
+
+    public string Listed { get; init; } = "";
+
+    public string Rarity { get; init; } = "";
+}
+
 // The building of the document - what Exiled Exchange 2's createTradeRequest does: the status
 // the listings are asked in, the type or the category of the item, the stat filters with their
 // bounds, the equipment filters for the computed values (Armour, DPS, ...) and the flags
@@ -33,13 +47,22 @@ internal static class PriceQueryBuild
         ["item.runic_ward"] = "ward",
     };
 
-    public static PriceQuery Make(ClipboardItem item, IReadOnlyList<StatRow> rows)
+    public static PriceQuery Make(ClipboardItem item, IReadOnlyList<StatRow> rows, PriceOptions? options = null)
     {
+        var ask = options ?? new PriceOptions();
         var preset = rows.FirstOrDefault()?.Preset ?? Preset.Pseudo;
         var query = new JsonObject();
-        query["status"] = new JsonObject { ["option"] = "securable" };
+        query["status"] = new JsonObject { ["option"] = ask.Status is { Length: > 0 } status ? status : "securable" };
 
         var filters = new JsonObject();
+        // What the window's pickers chose, before the preset speaks (the preset's rarity rule
+        // is the more specific one and stands over it).
+        if (ask.Rarity is { Length: > 0 } rarity)
+            Set(filters, "type_filters.filters.rarity.option", rarity);
+        if (ask.Currency is { Length: > 0 } currency)
+            Set(filters, "trade_filters.filters.price.option", currency);
+        if (ask.Listed is { Length: > 0 } listed)
+            Set(filters, "trade_filters.filters.indexed.option", listed);
         var andStats = new JsonArray();
         var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = andStats });
         var asked = 0;

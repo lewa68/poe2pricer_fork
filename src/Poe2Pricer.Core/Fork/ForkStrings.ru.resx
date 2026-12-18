@@ -69,32 +69,38 @@
   <data name="PcTitle" xml:space="preserve">
     <value>Прайс-чек предмета</value>
   </data>
-  <data name="PcLevel" xml:space="preserve">
-    <value>уровень предмета {0}</value>
+  <data name="PcHeader" xml:space="preserve">
+    <value>poe2pricer · Оценка ({0})</value>
   </data>
-  <data name="PcQuality" xml:space="preserve">
-    <value>качество {0}%</value>
+  <data name="PcTiering" xml:space="preserve">
+    <value>Тиры</value>
   </data>
   <data name="PcFailed" xml:space="preserve">
     <value>Торговый сайт не ответил ({0}).</value>
   </data>
-  <data name="PcAboutSockets" xml:space="preserve">
-    <value>гнёзд: {0}</value>
-  </data>
   <data name="PcCorrupted" xml:space="preserve">
-    <value>осквернено</value>
+    <value>Осквернено</value>
   </data>
-  <data name="PcDps" xml:space="preserve">
-    <value>Физ. УВС {0} · элем. УВС {1} · общий УВС {2}</value>
+  <data name="PcModifiable" xml:space="preserve">
+    <value>Можно улучшать</value>
+  </data>
+  <data name="PcModifiers" xml:space="preserve">
+    <value>модификаторов: {0}</value>
+  </data>
+  <data name="PcShowHidden" xml:space="preserve">
+    <value>Показать скрытые моды ({0})</value>
+  </data>
+  <data name="PcCollapseHidden" xml:space="preserve">
+    <value>Свернуть скрытые моды</value>
   </data>
   <data name="PcPresetPseudo" xml:space="preserve">
-    <value>Псевдо</value>
+    <value>Быстрая цена</value>
   </data>
   <data name="PcPresetBase" xml:space="preserve">
     <value>Базовый предмет</value>
   </data>
   <data name="PcSearch" xml:space="preserve">
-    <value>Проверить цены</value>
+    <value>Обновить</value>
   </data>
   <data name="PcTradeSite" xml:space="preserve">
     <value>Торговый сайт</value>
@@ -102,26 +108,17 @@
   <data name="PcSearching" xml:space="preserve">
     <value>Ищу…</value>
   </data>
-  <data name="PcListings" xml:space="preserve">
-    <value>Подходит объявлений: {0}; показаны самые дешёвые — {1}</value>
+  <data name="PcResults" xml:space="preserve">
+    <value>Результатов: {0} из {1} · pathofexile.com/trade</value>
   </data>
   <data name="PcNoListings" xml:space="preserve">
-    <value>По таким параметрам объявлений нет.</value>
+    <value>Нет результатов</value>
   </data>
   <data name="PcNoLeague" xml:space="preserve">
     <value>Лига ещё не известна: загружаются цены с poe.ninja.</value>
   </data>
   <data name="PcNoStats" xml:space="preserve">
     <value>Не удалось получить список характеристик с торгового сайта ({0}). Он будет запрошен при следующем прайс-чеке.</value>
-  </data>
-  <data name="PcColumnSearch" xml:space="preserve">
-    <value>Поиск</value>
-  </data>
-  <data name="PcColumnMin" xml:space="preserve">
-    <value>от</value>
-  </data>
-  <data name="PcColumnMax" xml:space="preserve">
-    <value>до</value>
   </data>
   <data name="PcNotSearchable" xml:space="preserve">
     <value>Торговый сайт не знает такой текст; в поиск он не входит.</value>
@@ -140,5 +137,212 @@
   </data>
   <data name="PcTipWhisper" xml:space="preserve">
     <value>Двойной щелчок по лоту — написать продавцу в чат игры</value>
+  </data>
+  <data name="PcTipWhisperWhat" xml:space="preserve">
+    <value>«{0}»: двойной щелчок — написать продавцу в чат игры</value>
+  </data>
+  <data name="PcCardRarity" xml:space="preserve">
+    <value>Редкость</value>
+  </data>
+  <data name="PcRarityNormal" xml:space="preserve">
+    <value>Обычный</value>
+  </data>
+  <data name="PcRarityMagic" xml:space="preserve">
+    <value>Магический</value>
+  </data>
+  <data name="PcRarityRare" xml:space="preserve">
+    <value>Редкий</value>
+  </data>
+  <data name="PcRarityUnique" xml:space="preserve">
+    <value>Уникальный</value>
+  </data>
+  <data name="PcRarityAny" xml:space="preserve">
+    <value>Любая редкость</value>
+  </data>
+  <data name="PcRarityNonUnique" xml:space="preserve">
+    <value>Неуникальный</value>
+  </data>
+  <data name="PcCardItemLevel" xml:space="preserve">
+    <value>Уровень предмета</value>
+  </data>
+  <data name="PcCardRequires" xml:space="preserve">
+    <value>Требуется уровень</value>
+  </data>
+  <data name="PcCardQuality" xml:space="preserve">
+    <value>Качество</value>
+  </data>
+  <data name="PcCardSockets" xml:space="preserve">
+    <value>Гнёзда</value>
+  </data>
+  <data name="PcCardArmour" xml:space="preserve">
+    <value>Броня</value>
+  </data>
+  <data name="PcCardEvasion" xml:space="preserve">
+    <value>Уклонение</value>
+  </data>
+  <data name="PcCardEnergyShield" xml:space="preserve">
+    <value>Энергощит</value>
+  </data>
+  <data name="PcCardBlock" xml:space="preserve">
+    <value>Блок</value>
+  </data>
+  <data name="PcCardAps" xml:space="preserve">
+    <value>Атак в секунду</value>
+  </data>
+  <data name="PcCardCrit" xml:space="preserve">
+    <value>Шанс крита</value>
+  </data>
+  <data name="PcCardPhysDps" xml:space="preserve">
+    <value>Физ. УВС</value>
+  </data>
+  <data name="PcCardElemDps" xml:space="preserve">
+    <value>Стих. УВС</value>
+  </data>
+  <data name="PcCardTotalDps" xml:space="preserve">
+    <value>Общий УВС</value>
+  </data>
+  <data name="PcCardGranted" xml:space="preserve">
+    <value>Даёт умение</value>
+  </data>
+  <data name="PcEstimated" xml:space="preserve">
+    <value>Оценочная стоимость</value>
+  </data>
+  <data name="PcEstimateNone" xml:space="preserve">
+    <value>Лотов с ценой пока нет</value>
+  </data>
+  <data name="PcEstimateRange" xml:space="preserve">
+    <value>Диапазон: {0}–{1} {2}</value>
+  </data>
+  <data name="PcEstimateReliability" xml:space="preserve">
+    <value>Надёжность: {0}</value>
+  </data>
+  <data name="PcReliabilityHigh" xml:space="preserve">
+    <value>высокая</value>
+  </data>
+  <data name="PcReliabilityMedium" xml:space="preserve">
+    <value>средняя</value>
+  </data>
+  <data name="PcReliabilityLow" xml:space="preserve">
+    <value>низкая</value>
+  </data>
+  <data name="PcRaises" xml:space="preserve">
+    <value>Повышают оценку</value>
+  </data>
+  <data name="PcLowers" xml:space="preserve">
+    <value>Понижают оценку</value>
+  </data>
+  <data name="PcAutoApplyOff" xml:space="preserve">
+    <value>Автоприменение: выкл</value>
+  </data>
+  <data name="PcAutoApplyOn" xml:space="preserve">
+    <value>Автоприменение: вкл</value>
+  </data>
+  <data name="PcApplySuggested" xml:space="preserve">
+    <value>Применить предложенные фильтры</value>
+  </data>
+  <data name="PcColumnPrice" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="PcColumnIlvl" xml:space="preserve">
+    <value>iLvl</value>
+  </data>
+  <data name="PcColumnQuality" xml:space="preserve">
+    <value>Q%</value>
+  </data>
+  <data name="PcColumnAccount" xml:space="preserve">
+    <value>Аккаунт</value>
+  </data>
+  <data name="PcColumnListed" xml:space="preserve">
+    <value>Выставлен</value>
+  </data>
+  <data name="PcAgeMinutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="PcAgeHours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="PcAgeDays" xml:space="preserve">
+    <value>{0} д</value>
+  </data>
+  <data name="PcAgeMonths" xml:space="preserve">
+    <value>{0} мес</value>
+  </data>
+  <data name="PcCurrencyEquiv" xml:space="preserve">
+    <value>В экзальтах</value>
+  </data>
+  <data name="PcCurrencyExDiv" xml:space="preserve">
+    <value>Экзальты или божественные</value>
+  </data>
+  <data name="PcCurrencyExalted" xml:space="preserve">
+    <value>Экзальт</value>
+  </data>
+  <data name="PcCurrencyDivine" xml:space="preserve">
+    <value>Божественная сфера</value>
+  </data>
+  <data name="PcCurrencyChaos" xml:space="preserve">
+    <value>Сфера хаоса</value>
+  </data>
+  <data name="PcCurrencyRegal" xml:space="preserve">
+    <value>Королевская сфера</value>
+  </data>
+  <data name="PcCurrencyVaal" xml:space="preserve">
+    <value>Сфера ваал</value>
+  </data>
+  <data name="PcCurrencyAlch" xml:space="preserve">
+    <value>Сфера алхимии</value>
+  </data>
+  <data name="PcCurrencyTransmute" xml:space="preserve">
+    <value>Сфера превращения</value>
+  </data>
+  <data name="PcCurrencyAug" xml:space="preserve">
+    <value>Сфера усиления</value>
+  </data>
+  <data name="PcCurrencyAnnul" xml:space="preserve">
+    <value>Сфера аннулирования</value>
+  </data>
+  <data name="PcCurrencyMirror" xml:space="preserve">
+    <value>Зеркало Каландры</value>
+  </data>
+  <data name="PcStatusSecurable" xml:space="preserve">
+    <value>Мгновенный выкуп</value>
+  </data>
+  <data name="PcStatusAvailable" xml:space="preserve">
+    <value>Выкуп и лично</value>
+  </data>
+  <data name="PcStatusOnline" xml:space="preserve">
+    <value>Лично (в сети)</value>
+  </data>
+  <data name="PcStatusAny" xml:space="preserve">
+    <value>Любое состояние</value>
+  </data>
+  <data name="PcListedAny" xml:space="preserve">
+    <value>За всё время</value>
+  </data>
+  <data name="PcListed1h" xml:space="preserve">
+    <value>За последний час</value>
+  </data>
+  <data name="PcListed3h" xml:space="preserve">
+    <value>До 3 часов назад</value>
+  </data>
+  <data name="PcListed12h" xml:space="preserve">
+    <value>До 12 часов назад</value>
+  </data>
+  <data name="PcListed1d" xml:space="preserve">
+    <value>До суток назад</value>
+  </data>
+  <data name="PcListed3d" xml:space="preserve">
+    <value>До 3 дней назад</value>
+  </data>
+  <data name="PcListed1w" xml:space="preserve">
+    <value>До недели назад</value>
+  </data>
+  <data name="PcListed2w" xml:space="preserve">
+    <value>До 2 недель назад</value>
+  </data>
+  <data name="PcListed1m" xml:space="preserve">
+    <value>До месяца назад</value>
+  </data>
+  <data name="PcListed2m" xml:space="preserve">
+    <value>До 2 месяцев назад</value>
   </data>
 </root>

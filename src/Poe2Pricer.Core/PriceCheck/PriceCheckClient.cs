@@ -23,7 +23,12 @@ public sealed record PriceListing(
     string? Character,
     bool Online,
     // The message the site wrote for the listing, ready for the game's chat; null: none.
-    string? Whisper)
+    string? Whisper,
+    // The item level, the quality of the listed copy and when it was listed; null when the
+    // site said nothing (the time it cannot read).
+    int ItemLevel = 0,
+    int Quality = 0,
+    DateTime? ListedAt = null)
 {
     public string Price => Amount is { } amount ? amount.ToString("0.##", CultureInfo.CurrentCulture) + " " + Currency : "";
 }
@@ -133,7 +138,29 @@ public sealed class PriceCheckClient : IDisposable
             account?["name"]?.GetValue<string>(),
             account?["lastCharacterName"]?.GetValue<string>(),
             account?["online"]?["status"]?.GetValue<string>() is "online",
-            listing["whisper"]?.GetValue<string>());
+            listing["whisper"]?.GetValue<string>(),
+            ItemLevel: item["ilvl"] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out int ilvl) ? ilvl : 0,
+            Quality: Quality(item["properties"] as JsonArray),
+            ListedAt: listing["indexed"]?.GetValue<string>() is { Length: > 0 } indexed &&
+                DateTime.TryParse(indexed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at : null);
+    }
+
+    // The quality of the listed copy, out of the item's properties: "Quality" with "+20%".
+    private static int Quality(JsonArray? properties)
+    {
+        foreach (var node in properties ?? [])
+        {
+            if (node is not JsonObject property || property["name"]?.GetValue<string>() is not { } name ||
+                !name.StartsWith("Quality", StringComparison.Ordinal) ||
+                property["values"] is not JsonArray values || values.Count == 0 ||
+                values[0] is not JsonArray pair || pair.Count == 0 ||
+                pair[0]?.GetValue<string>() is not { } text)
+                continue;
+            var digits = new string(text.TakeWhile(character => char.IsDigit(character) || character is '.' or '-' or '+').ToArray());
+            if (double.TryParse(digits, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+                return (int)parsed;
+        }
+        return 0;
     }
 
     // A document of the site kept in a file under Settings.Folder/trade for a day: a younger

@@ -69,32 +69,38 @@
   <data name="PcTitle" xml:space="preserve">
     <value>Item price check</value>
   </data>
-  <data name="PcLevel" xml:space="preserve">
-    <value>item level {0}</value>
+  <data name="PcHeader" xml:space="preserve">
+    <value>poe2pricer · Evaluate ({0})</value>
   </data>
-  <data name="PcQuality" xml:space="preserve">
-    <value>quality {0}%</value>
+  <data name="PcTiering" xml:space="preserve">
+    <value>Tiering</value>
   </data>
   <data name="PcFailed" xml:space="preserve">
     <value>The trade site did not answer ({0}).</value>
   </data>
-  <data name="PcAboutSockets" xml:space="preserve">
-    <value>{0} socket(s)</value>
-  </data>
   <data name="PcCorrupted" xml:space="preserve">
-    <value>corrupted</value>
+    <value>Corrupted</value>
   </data>
-  <data name="PcDps" xml:space="preserve">
-    <value>Physical DPS {0} · elemental DPS {1} · total DPS {2}</value>
+  <data name="PcModifiable" xml:space="preserve">
+    <value>Modifiable</value>
+  </data>
+  <data name="PcModifiers" xml:space="preserve">
+    <value>{0} modifiers</value>
+  </data>
+  <data name="PcShowHidden" xml:space="preserve">
+    <value>Show {0} hidden mods</value>
+  </data>
+  <data name="PcCollapseHidden" xml:space="preserve">
+    <value>Collapse hidden mods</value>
   </data>
   <data name="PcPresetPseudo" xml:space="preserve">
-    <value>Pseudo</value>
+    <value>Quick price</value>
   </data>
   <data name="PcPresetBase" xml:space="preserve">
     <value>Base item</value>
   </data>
   <data name="PcSearch" xml:space="preserve">
-    <value>Check prices</value>
+    <value>Refresh</value>
   </data>
   <data name="PcTradeSite" xml:space="preserve">
     <value>Trade site</value>
@@ -102,26 +108,17 @@
   <data name="PcSearching" xml:space="preserve">
     <value>Searching…</value>
   </data>
-  <data name="PcListings" xml:space="preserve">
-    <value>{0} listings match; the cheapest {1} are shown</value>
+  <data name="PcResults" xml:space="preserve">
+    <value>{0} of {1} results · pathofexile.com/trade</value>
   </data>
   <data name="PcNoListings" xml:space="preserve">
-    <value>No listing matches these settings.</value>
+    <value>No results</value>
   </data>
   <data name="PcNoLeague" xml:space="preserve">
     <value>The league is not known yet: the prices from poe.ninja are still loading.</value>
   </data>
   <data name="PcNoStats" xml:space="preserve">
     <value>The trade site's stat list could not be read ({0}). It is asked for again at the next price check.</value>
-  </data>
-  <data name="PcColumnSearch" xml:space="preserve">
-    <value>Search</value>
-  </data>
-  <data name="PcColumnMin" xml:space="preserve">
-    <value>from</value>
-  </data>
-  <data name="PcColumnMax" xml:space="preserve">
-    <value>to</value>
   </data>
   <data name="PcNotSearchable" xml:space="preserve">
     <value>The trade site does not know this text; it does not go into the search.</value>
@@ -140,5 +137,212 @@
   </data>
   <data name="PcTipWhisper" xml:space="preserve">
     <value>Double-click the listing to whisper its seller in the game's chat</value>
+  </data>
+  <data name="PcTipWhisperWhat" xml:space="preserve">
+    <value>"{0}": a double click whispers to the seller in the game's chat</value>
+  </data>
+  <data name="PcCardRarity" xml:space="preserve">
+    <value>Item rarity</value>
+  </data>
+  <data name="PcRarityNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="PcRarityMagic" xml:space="preserve">
+    <value>Magic</value>
+  </data>
+  <data name="PcRarityRare" xml:space="preserve">
+    <value>Rare</value>
+  </data>
+  <data name="PcRarityUnique" xml:space="preserve">
+    <value>Unique</value>
+  </data>
+  <data name="PcRarityAny" xml:space="preserve">
+    <value>Any rarity</value>
+  </data>
+  <data name="PcRarityNonUnique" xml:space="preserve">
+    <value>Non-unique</value>
+  </data>
+  <data name="PcCardItemLevel" xml:space="preserve">
+    <value>Item level</value>
+  </data>
+  <data name="PcCardRequires" xml:space="preserve">
+    <value>Requires level</value>
+  </data>
+  <data name="PcCardQuality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="PcCardSockets" xml:space="preserve">
+    <value>Sockets</value>
+  </data>
+  <data name="PcCardArmour" xml:space="preserve">
+    <value>Armour</value>
+  </data>
+  <data name="PcCardEvasion" xml:space="preserve">
+    <value>Evasion</value>
+  </data>
+  <data name="PcCardEnergyShield" xml:space="preserve">
+    <value>Energy shield</value>
+  </data>
+  <data name="PcCardBlock" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="PcCardAps" xml:space="preserve">
+    <value>Attacks per second</value>
+  </data>
+  <data name="PcCardCrit" xml:space="preserve">
+    <value>Critical chance</value>
+  </data>
+  <data name="PcCardPhysDps" xml:space="preserve">
+    <value>Physical DPS</value>
+  </data>
+  <data name="PcCardElemDps" xml:space="preserve">
+    <value>Elemental DPS</value>
+  </data>
+  <data name="PcCardTotalDps" xml:space="preserve">
+    <value>Total DPS</value>
+  </data>
+  <data name="PcCardGranted" xml:space="preserve">
+    <value>Grants skill</value>
+  </data>
+  <data name="PcEstimated" xml:space="preserve">
+    <value>Estimated value</value>
+  </data>
+  <data name="PcEstimateNone" xml:space="preserve">
+    <value>No priced listings yet</value>
+  </data>
+  <data name="PcEstimateRange" xml:space="preserve">
+    <value>Range: {0}–{1} {2}</value>
+  </data>
+  <data name="PcEstimateReliability" xml:space="preserve">
+    <value>Reliability: {0}</value>
+  </data>
+  <data name="PcReliabilityHigh" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="PcReliabilityMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="PcReliabilityLow" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="PcRaises" xml:space="preserve">
+    <value>Raises estimate</value>
+  </data>
+  <data name="PcLowers" xml:space="preserve">
+    <value>Lowers estimate</value>
+  </data>
+  <data name="PcAutoApplyOff" xml:space="preserve">
+    <value>Auto-apply off</value>
+  </data>
+  <data name="PcAutoApplyOn" xml:space="preserve">
+    <value>Auto-apply on</value>
+  </data>
+  <data name="PcApplySuggested" xml:space="preserve">
+    <value>Apply suggested filters</value>
+  </data>
+  <data name="PcColumnPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="PcColumnIlvl" xml:space="preserve">
+    <value>iLvl</value>
+  </data>
+  <data name="PcColumnQuality" xml:space="preserve">
+    <value>Q%</value>
+  </data>
+  <data name="PcColumnAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="PcColumnListed" xml:space="preserve">
+    <value>Listed</value>
+  </data>
+  <data name="PcAgeMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="PcAgeHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="PcAgeDays" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="PcAgeMonths" xml:space="preserve">
+    <value>{0} mo</value>
+  </data>
+  <data name="PcCurrencyEquiv" xml:space="preserve">
+    <value>Exalted equivalent</value>
+  </data>
+  <data name="PcCurrencyExDiv" xml:space="preserve">
+    <value>Exalted or divine</value>
+  </data>
+  <data name="PcCurrencyExalted" xml:space="preserve">
+    <value>Exalted Orb</value>
+  </data>
+  <data name="PcCurrencyDivine" xml:space="preserve">
+    <value>Divine Orb</value>
+  </data>
+  <data name="PcCurrencyChaos" xml:space="preserve">
+    <value>Chaos Orb</value>
+  </data>
+  <data name="PcCurrencyRegal" xml:space="preserve">
+    <value>Regal Orb</value>
+  </data>
+  <data name="PcCurrencyVaal" xml:space="preserve">
+    <value>Vaal Orb</value>
+  </data>
+  <data name="PcCurrencyAlch" xml:space="preserve">
+    <value>Orb of Alchemy</value>
+  </data>
+  <data name="PcCurrencyTransmute" xml:space="preserve">
+    <value>Orb of Transmutation</value>
+  </data>
+  <data name="PcCurrencyAug" xml:space="preserve">
+    <value>Orb of Augmentation</value>
+  </data>
+  <data name="PcCurrencyAnnul" xml:space="preserve">
+    <value>Orb of Annulment</value>
+  </data>
+  <data name="PcCurrencyMirror" xml:space="preserve">
+    <value>Mirror of Kalandra</value>
+  </data>
+  <data name="PcStatusSecurable" xml:space="preserve">
+    <value>Instant buyout</value>
+  </data>
+  <data name="PcStatusAvailable" xml:space="preserve">
+    <value>Buyout and in person</value>
+  </data>
+  <data name="PcStatusOnline" xml:space="preserve">
+    <value>In person (online)</value>
+  </data>
+  <data name="PcStatusAny" xml:space="preserve">
+    <value>Any state</value>
+  </data>
+  <data name="PcListedAny" xml:space="preserve">
+    <value>Any time</value>
+  </data>
+  <data name="PcListed1h" xml:space="preserve">
+    <value>Up to 1 hour ago</value>
+  </data>
+  <data name="PcListed3h" xml:space="preserve">
+    <value>Up to 3 hours ago</value>
+  </data>
+  <data name="PcListed12h" xml:space="preserve">
+    <value>Up to 12 hours ago</value>
+  </data>
+  <data name="PcListed1d" xml:space="preserve">
+    <value>Up to a day ago</value>
+  </data>
+  <data name="PcListed3d" xml:space="preserve">
+    <value>Up to 3 days ago</value>
+  </data>
+  <data name="PcListed1w" xml:space="preserve">
+    <value>Up to a week ago</value>
+  </data>
+  <data name="PcListed2w" xml:space="preserve">
+    <value>Up to 2 weeks ago</value>
+  </data>
+  <data name="PcListed1m" xml:space="preserve">
+    <value>Up to a month ago</value>
+  </data>
+  <data name="PcListed2m" xml:space="preserve">
+    <value>Up to 2 months ago</value>
   </data>
 </root>

@@ -30,7 +30,10 @@ public sealed record StatRow(
     string? HiddenWhy,
     double Min,
     double Max,
-    Preset? Preset = null);
+    Preset? Preset = null,
+    // The label the window shows left of the line: "P1"/"S7" for a prefix/suffix with its
+    // tier, "I"/"E"/"R" for an implicit, an enchant and a rune; empty for the pseudo rows.
+    string TierLabel = "");
 
 // Which of an item's lines go into a search, with which bounds - the port of Exiled Exchange
 // 2's stat rules (filters/create-stat-filters.ts, filters/pseudo/*) to PoE2, cut to what the
@@ -169,9 +172,10 @@ public static class StatRules
     public static IReadOnlyList<StatRow> WithRange(IReadOnlyList<StatRow> rows, int searchRange) =>
         rows.Select(row => row with { Min = Lower(row.Value, searchRange), Max = double.NaN }).ToArray();
 
-    // The request document of a search: the rows taken (the selected ones) become its filters.
-    public static PriceQuery Query(ClipboardItem item, IReadOnlyList<StatRow> rows) =>
-        PriceQueryBuild.Make(item, rows);
+    // The request document of a search: the rows taken (the selected ones) become its filters,
+    // the options the window's pickers chose stand in the document's head.
+    public static PriceQuery Query(ClipboardItem item, IReadOnlyList<StatRow> rows, PriceOptions? options = null) =>
+        PriceQueryBuild.Make(item, rows, options);
 
     internal static string? CategoryOf(string itemClass) =>
         Categories.TryGetValue(itemClass, out var category) ? category : null;
@@ -447,7 +451,10 @@ public static class StatRules
         var source = type == "explicit"
             ? (mod.Modifier is { Length: > 0 } name ? name + (mod.Tier is int rank ? " " + rank : "") : "Explicit")
             : char.ToUpperInvariant(type[0]) + type.Substring(1);
-        return new StatRow(ids, type, StatMatcher.Clean(mod.Text), value, source, selected, Hidden: false, HiddenWhy: null, Min: Lower(value, range), Max: double.NaN, Preset: preset);
+        var label = type == "explicit"
+            ? (mod.Affix is "Prefix" or "Suffix" ? mod.Affix[..1] : "") + (mod.Tier is int number ? number.ToString(CultureInfo.InvariantCulture) : "")
+            : type switch { "implicit" => "I", "enchant" => "E", "rune" => "R", _ => "" };
+        return new StatRow(ids, type, StatMatcher.Clean(mod.Text), value, source, selected, Hidden: false, HiddenWhy: null, Min: Lower(value, range), Max: double.NaN, Preset: preset, TierLabel: label);
     }
 
     // The trade ids of a line: by the group of its mod, falling back to the groups a mod of

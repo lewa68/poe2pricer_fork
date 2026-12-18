@@ -254,6 +254,37 @@ public static class StatRulesChecks
     }
 
     [Fact]
+    public static void ThePickersChangeWhatTheSearchAsks()
+    {
+        var stats = Site();
+        var item = SampleRing.Make();
+        var rows = StatRules.WithPreset(item, stats, 10, Preset.Pseudo);
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray(), new PriceOptions
+        {
+            Status = "online",
+            Currency = "divine",
+            Listed = "1day",
+            Rarity = "rare",
+        });
+        That.True(query.Json.Contains("\"option\":\"online\""), "the listings asked in the state the picker chose");
+        That.True(query.Json.Contains("\"price\":{\"option\":\"divine\"}"), "the prices' currency");
+        That.True(query.Json.Contains("\"indexed\":{\"option\":\"1day\"}"), "how long ago the listings went up");
+        That.True(query.Json.Contains("\"rarity\":{\"option\":\"rare\"}"), "the rarity of the side panel");
+    }
+
+    [Fact]
+    public static void TheLinesCarryTheirTierLabels()
+    {
+        var baseRows = StatRules.WithPreset(SampleRing.Make(), Site(), 10, Preset.BaseItem);
+        That.Equal("I", baseRows.First(row => row.Type == "implicit").TierLabel, "the implicit is an I");
+        That.Equal("P7", baseRows.First(row => row.Text == "+55 to maximum Life").TierLabel, "a prefix with its tier");
+        That.Equal("S4", baseRows.First(row => row.Text == "+28% to Fire Resistance").TierLabel, "a suffix with its tier");
+        That.Equal("S1", baseRows.First(row => row.Text == "15% increased Light Radius").TierLabel);
+        var pseudoRows = StatRules.WithPreset(SampleRing.Make(), Site(), 10, Preset.Pseudo);
+        That.Equal("", pseudoRows.First(row => row.Text == "+75 total maximum Life").TierLabel, "the totals carry no tier");
+    }
+
+    [Fact]
     public static void TwoAlikeRunesDoNotBreakTheTolerance()
     {
         // Two alike runes give two equal lines: the tolerance change keeps its way with them.
@@ -263,7 +294,7 @@ public static class StatRulesChecks
             Item = SampleRing.Make() with { Runes = [rune, rune] },
             Stats = Site(),
             League = () => "Standard",
-            Search = (rows, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+            Search = (_, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
         };
         model.Open(10);
         That.Equal(2, model.Rows.Count(row => row.Text == "Recover 2% of Life on Kill"), "two equal lines are shown");

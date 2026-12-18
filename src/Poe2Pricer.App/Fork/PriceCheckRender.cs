@@ -24,7 +24,7 @@ static class PriceCheckRender
             Item = item,
             Stats = stats,
             League = () => league,
-            Search = (rows, token) => client.SearchAsync(league, StatRules.Query(item, rows), token),
+            Search = (query, token) => client.SearchAsync(league, query, token),
         };
         model.Open(int.TryParse(Environment.GetEnvironmentVariable("FORK_RANGE"), out var range) ? range : 10);
 
@@ -48,11 +48,14 @@ static class PriceCheckRender
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var stream = File.Create(picture))
                 encoder.Save(stream);
-            var lines = new List<string> { model.Title, model.About, model.Damage, model.Status };
+            var lines = new List<string> { model.Title, model.HeaderTitle, model.Status,
+                $"estimate {model.EstimatePrice} {model.EstimateCurrency} | {model.EstimateRange} | {model.EstimateReliability}" };
+            foreach (var line in model.CardLines)
+                lines.Add($"card  {line.Label}: {line.Value}");
             foreach (var row in model.Rows)
-                lines.Add($"row   {(row.Selected ? "on " : "off")} [{PriceCheckRow.Number(row.Min) ?? 0:0.##}..{PriceCheckRow.Number(row.Max) ?? 0:0.##}] {row.Text}  {string.Join("|", row.Stat.Ids)}");
+                lines.Add($"row   {(row.Selected ? "on " : "off")} [{PriceCheckRow.Number(row.Min) ?? 0:0.##}..{PriceCheckRow.Number(row.Max) ?? 0:0.##}] {row.TierLabel} {row.Text}  {string.Join("|", row.Stat.Ids)}");
             foreach (var row in model.Listings)
-                lines.Add($"sale  {row.Price} | {row.Whom} | {row.What} | {row.Listing.Whisper}");
+                lines.Add($"sale  {row.Price} | {row.Ilvl} | {row.Quality} | {row.Listed} | {row.Whom} | {row.Listing.Whisper}");
             File.WriteAllLines(picture + ".txt", lines);
         }
         finally

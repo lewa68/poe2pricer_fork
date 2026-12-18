@@ -29,6 +29,8 @@ sealed class PriceCheckFlow : IDisposable
 
     private const uint EscapeKey = 0x1B;
 
+    private const uint LeftButton = 0x01, RightButton = 0x02;
+
     private readonly Dispatcher ui;
     private readonly Func<bool> inGame;
     private readonly Func<string?> league;
@@ -39,6 +41,7 @@ sealed class PriceCheckFlow : IDisposable
     private readonly PriceCheckWindow window = new();
     private string shownText = "";
     private bool escapeWas;
+    private bool clickWas;
     private volatile bool listenAnyCopy = true;
     private long armedUntil;
 
@@ -135,11 +138,22 @@ sealed class PriceCheckFlow : IDisposable
                     if (escape && !escapeWas)
                         ui.InvokeAsync(window.CloseIt);
                     escapeWas = escape;
+                    // A click in the game - on anything but the overlay itself - closes it,
+                    // as the game's own price checks do.
+                    var click = (GetAsyncKeyState(LeftButton) & 0x8000) != 0 || (GetAsyncKeyState(RightButton) & 0x8000) != 0;
+                    if (click && !clickWas && window.Handle != 0)
+                    {
+                        GetCursorPos(out var at);
+                        if (!window.Covers(at.X, at.Y))
+                            ui.InvokeAsync(window.CloseIt);
+                    }
+                    clickWas = click;
                 }
                 else
                 {
                     fresh = true;
                     escapeWas = false;
+                    clickWas = false;
                 }
                 Thread.Sleep(WatchEvery);
             }
@@ -176,7 +190,7 @@ sealed class PriceCheckFlow : IDisposable
                 Item = item,
                 Stats = await client.StatsAsync(),
                 League = () => league() ?? "",
-                Search = (rows, token) => SearchAsync(item, rows, token),
+                Search = (query, token) => SearchAsync(query, token),
             };
             model.PropertyChanged += (_, change) =>
             {
@@ -204,14 +218,14 @@ sealed class PriceCheckFlow : IDisposable
         }
         shownText = text;
         GetCursorPos(out var cursor);
-        window.ShowFor(model, new Point(cursor.X, cursor.Y));
+        window.ShowFor(model, new Point(cursor.X, cursor.Y), search: true, Poe2Pricer.Core.GameCapture.FindGame());
     }
 
-    private async Task<PriceSearch> SearchAsync(ClipboardItem item, IReadOnlyList<StatRow> rows, CancellationToken token)
+    private async Task<PriceSearch> SearchAsync(PriceQuery query, CancellationToken token)
     {
         if (league() is not { Length: > 0 } name)
             return PriceSearch.Refused(ForkTexts.Get("PcNoLeague"));
-        return await client.SearchAsync(name, StatRules.Query(item, rows), token);
+        return await client.SearchAsync(name, query, token);
     }
 
     public void Dispose()
