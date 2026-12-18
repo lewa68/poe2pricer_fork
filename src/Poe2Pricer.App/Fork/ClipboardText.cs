@@ -94,6 +94,28 @@ static class ClipboardText
         return false;
     }
 
+    // Empties the clipboard: the entry that was there is gone.
+    public static bool Clear()
+    {
+        for (var i = 0; i < Tries; i++)
+        {
+            if (OpenClipboard(0))
+            {
+                try
+                {
+                    EmptyClipboard();
+                }
+                finally
+                {
+                    CloseClipboard();
+                }
+                return true;
+            }
+            Thread.Sleep(10);
+        }
+        return false;
+    }
+
     [DllImport("user32.dll")]
     private static extern bool OpenClipboard(nint owner);
 

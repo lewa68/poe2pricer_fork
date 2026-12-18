@@ -99,7 +99,14 @@ sealed class PriceCheckFlow : IDisposable
                     {
                         sequence = now;
                         if (!ChatSender.Busy && ClipboardText.Get() is { Length: > 0 } text && IsItem(text))
+                        {
+                            // The price check has read the item: that entry is deleted from
+                            // the clipboard (the very same text only - a copy the user has
+                            // made since stays), so that no later command runs into it.
+                            if (ClipboardText.Get() == text)
+                                ClipboardText.Clear();
                             ui.InvokeAsync(() => Taken(text));
+                        }
                     }
                     var escape = (GetAsyncKeyState(EscapeKey) & 0x8000) != 0;
                     if (escape && !escapeWas)

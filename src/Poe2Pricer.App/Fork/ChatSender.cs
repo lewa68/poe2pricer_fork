@@ -13,7 +13,10 @@ static class ChatSender
     private static readonly ushort[] Modifiers = [0x10, 0x11, 0x12, 0x5B, 0x5C];
     private const ushort Enter = 0x0D, VKey = 0x56;
 
-    private const int Pause = 120, ReadBy = 150;
+    // The pauses are as short as the game still takes them: a frame or two for the chat to
+    // open (a longer pause and the chat is there to be seen), the same for the line to be
+    // sent, and the pasted line read before the old clipboard text goes back.
+    private const int Pause = 50, ReadBy = 80;
 
     private static int busy;
 
@@ -42,7 +45,13 @@ static class ChatSender
             await Task.Delay(Pause).ConfigureAwait(false);
             Tap(Enter);
             await Task.Delay(ReadBy).ConfigureAwait(false);
-            ClipboardText.Set(before);
+            // The old text goes back only when it is no item: an item that laid on the
+            // clipboard before the command - a price check's - is deleted instead, so that
+            // no later command (or its restore) runs into it again.
+            if (before.Length == 0 || PriceCheckFlow.IsItem(before))
+                ClipboardText.Clear();
+            else
+                ClipboardText.Set(before);
         }
         catch (Exception e)
         {
