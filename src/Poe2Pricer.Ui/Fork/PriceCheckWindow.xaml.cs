@@ -58,15 +58,26 @@ public partial class PriceCheckWindow : Window
         return under == handle || IsChild(handle, under);
     }
 
+    // Where the price check window's results have come back: the view turns down to them.
+    private void ModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PriceCheckModel.HasResults))
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => RootScroll.ScrollToEnd());
+    }
+
     // Shows the item - the model's lines are made by Open already - beside the cursor within
     // the game's client area, or where the window was last dropped (PriceCheckPlace), and
     // looks for its listings (not when the answer is already in the model: the render path).
     public void ShowFor(PriceCheckModel model, Point cursor, bool search = true, nint gameWindow = 0)
     {
         if (shown is not null)
+        {
             shown.CloseAsked -= Hidden;
+            shown.PropertyChanged -= ModelChanged;
+        }
         shown = model;
         model.CloseAsked += Hidden;
+        model.PropertyChanged += ModelChanged;
         DataContext = model;
         game = gameWindow;
         Place(cursor);

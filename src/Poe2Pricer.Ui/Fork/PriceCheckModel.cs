@@ -602,14 +602,15 @@ public sealed class PriceCheckModel : ObservableObject
     // The search stands until every row's numbers make sense.
     public bool CanSearch => !Rows.Any(row => row.Invalid);
 
-    // Where a line stands in the list: the computed numbers, the implicits with the enchants
-    // and the runes, the prefixes, the suffixes, the totals.
+    // Where a line stands in the list: the computed numbers, the implicits with the enchants,
+    // the prefixes, the suffixes and the runes (a rune is its own line, it is not part of the
+    // base), the totals.
     private static int Rank(StatRow line) => line.Type switch
     {
         "pseudo" => line.Source == "Property" ? 0 : 4,
         "implicit" => 1,
         "enchant" => 1,
-        "rune" => 1,
+        "rune" => 2,
         "explicit" => line.TierLabel.StartsWith("S", StringComparison.Ordinal) ? 3 : 2,
         _ => 2,
     };

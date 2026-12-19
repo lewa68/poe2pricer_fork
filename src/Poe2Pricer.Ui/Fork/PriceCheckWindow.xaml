@@ -278,7 +278,8 @@
   </Window.Resources>
 
   <Grid>
-  <Border Background="{StaticResource DarkBack}" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" CornerRadius="3" Padding="12"
+    <ScrollViewer x:Name="RootScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+    <Border Background="{StaticResource DarkBack}" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" CornerRadius="3" Padding="12"
           TextElement.Foreground="#DDDDE8" Width="440">
     <StackPanel>
       <!-- The head: the little icon and what this window is and in which league; the trade
@@ -758,5 +759,6 @@
       </StackPanel>
     </StackPanel>
   </Border>
+    </ScrollViewer>
   </Grid>
 </Window>
