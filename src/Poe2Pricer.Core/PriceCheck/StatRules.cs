@@ -198,11 +198,19 @@ public static class StatRules
 
     // The computed values of the item: the Armour and the block of a shield, the DPS of a
     // weapon - pseudo rows of the trade site's "item.*" filters, not of its stat list.
+    // The socket count a base normally has: two-handers and chest armour take two runes,
+    // everything else takes one. A socket above the norm is the base's worth.
+    private static readonly HashSet<string> TwoSocketCategories =
+    [
+        "weapon.bow", "weapon.crossbow", "weapon.twomace", "weapon.twosword", "weapon.twoaxe",
+        "weapon.staff", "armour.chest",
+    ];
+
     private static IEnumerable<StatRow> Properties(ClipboardItem item, int range)
     {
         // The head's own numbers are filter rows too: the item level, the required level, the
-        // quality and the rune sockets (a socket above the usual one is looked for by itself,
-        // so two sockets and more come selected).
+        // quality and the rune sockets (a socket above the base's norm comes taken by
+        // itself).
         if (item.ItemLevel > 0)
             yield return Property("item.ilvl", "Item Level", item.ItemLevel, selected: false, range);
         if (item.RequiredLevel is { } req)
@@ -210,7 +218,11 @@ public static class StatRules
         if (item.Quality > 0)
             yield return Property("item.quality", "Quality", item.Quality, selected: false, range);
         if (item.Sockets > 0)
-            yield return Property("item.rune_sockets", "Sockets", item.Sockets, selected: item.Sockets >= 2, range);
+        {
+            var socketCategory = CategoryOf(item.ItemClass);
+            var norm = socketCategory is not null && TwoSocketCategories.Contains(socketCategory) ? 2 : 1;
+            yield return Property("item.rune_sockets", "Sockets", item.Sockets, selected: item.Sockets > norm, range);
+        }
         var category = CategoryOf(item.ItemClass);
         if (category is not null && ArmourCategories.Contains(category))
         {

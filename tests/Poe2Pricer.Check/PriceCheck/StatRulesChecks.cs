@@ -279,6 +279,20 @@ public static class StatRulesChecks
     }
 
     [Fact]
+    public static void SocketsAboveTheNormComeTakenByThemselves()
+    {
+        var bow = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithRuneAndFractured), "the two-socket bow");
+        var bowRows = StatRules.WithPreset(bow, Site(), 10, Preset.Pseudo);
+        That.False(bowRows.First(row => row.Text == "Sockets: 2").Selected, "two sockets are the bow's norm");
+        var threeRows = StatRules.WithPreset(bow with { Sockets = 3 }, Site(), 10, Preset.Pseudo);
+        That.True(threeRows.First(row => row.Text == "Sockets: 3").Selected, "a socket above the norm is looked for");
+        var helmet = That.NotNull(ClipboardItemParser.Parse(ParserSamples.NormalHelmet), "the one-socket helmet");
+        helmet = helmet with { Sockets = 2 };
+        var helmetRows = StatRules.WithPreset(helmet, Site(), 10, Preset.Pseudo);
+        That.True(helmetRows.First(row => row.Text == "Sockets: 2").Selected, "two sockets over the helmet's one");
+    }
+
+    [Fact]
     public static void AHelmetAsksTheSiteForItsDefences()
     {
         var item = SampleRing.Make() with { ItemClass = "Helmets", Armour = 300, Evasion = 200, EnergyShield = 100, Ward = 90 };
