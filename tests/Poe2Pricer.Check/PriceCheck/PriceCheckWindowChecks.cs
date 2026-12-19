@@ -147,6 +147,9 @@ public static class PriceCheckWindowChecks
 
     private static void Write(System.Windows.Window window, string file)
     {
+        // The frame is composed a beat after the layout asks for it: the dispatcher's idle
+        // is when the composition has it all (PriceCheckRender waits the same way).
+        window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
         var width = (int)Math.Ceiling(window.ActualWidth);
         var height = (int)Math.Ceiling(window.ActualHeight);
         var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);

@@ -39,6 +39,10 @@ static class PriceCheckRender
         window.ShowFor(model, new Point(40, 40), search: false);
         try
         {
+            // The frame is composed a beat after the layout asks for it: the dispatcher's
+            // idle is when the composition has it all (OverlayWindow.Clear waits the same
+            // way) - without the wait the picture comes out half painted under load.
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
             window.UpdateLayout();
             var width = (int)Math.Ceiling(window.ActualWidth);
             var height = (int)Math.Ceiling(window.ActualHeight);

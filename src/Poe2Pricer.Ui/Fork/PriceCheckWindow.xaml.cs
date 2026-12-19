@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Poe2Pricer.Core.Fork;
 using Poe2Pricer.Core.PriceCheck;
@@ -21,7 +22,7 @@ public partial class PriceCheckWindow : Window
     private nint game;
     private nint handle;
     private readonly DispatcherTimer follow;
-    private (double X, double Y)? anchor;
+    private Point? lastOrigin;
 
     public PriceCheckWindow()
     {
@@ -95,7 +96,8 @@ public partial class PriceCheckWindow : Window
     }
 
     // The head is where the window is dragged by; where it is dropped is where the price
-    // check comes back the next time - by the game's corner when it stood on the game.
+    // check comes back the next time, on the screen as it was left (PriceCheckPlace keeps
+    // the screen place in pixels).
     private void Drag(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState != MouseButtonState.Pressed)
@@ -103,63 +105,62 @@ public partial class PriceCheckWindow : Window
         follow.IsEnabled = false;
         DragMove();
         var dropped = InPixels(new Point(Left, Top));
-        if (game != 0 && Client(out var area, out var at))
-        {
-            anchor = (dropped.X - at.X, dropped.Y - at.Y);
-            PriceCheckPlace.Save(dropped.X, dropped.Y, anchor.Value.X, anchor.Value.Y);
-        }
-        else
-        {
-            anchor = null;
-            PriceCheckPlace.Save(dropped.X, dropped.Y);
-        }
+        PriceCheckPlace.Save(dropped.X, dropped.Y);
         if (game != 0)
+        {
+            Client(out _, out var at);
+            lastOrigin = AtDips(at.X, at.Y);
             follow.IsEnabled = true;
+        }
     }
 
-    // Where the window comes up: where it was dropped - relative to the game's client area
-    // when it was dropped on one - or beside the cursor within the client area, or beside
-    // the cursor on the work area of its monitor when there is no game. Either way wholly
-    // where it can be seen.
+    // Where the window comes up: where it was last dropped on the screen, or beside the
+    // cursor when it was never moved - folded back into the game's client area when there
+    // is a game, into the work area of the monitor when there is none.
     private void Place(Point cursor)
     {
         var height = ActualHeight > 0 ? ActualHeight : 420;
         var kept = PriceCheckPlace.Load();
-        if (game != 0 && Client(out var area, out var at))
+        var point = kept is { } place ? InDips(new Point(place.Left, place.Top)) : new Point(cursor.X + 18, cursor.Y + 18);
+        if (game != 0 && Client(out var area, out var at) && PresentationSource.FromVisual(this)?.CompositionTarget is { } source)
         {
-            var point = kept is { RelLeft: { } left, RelTop: { } top }
-                ? new Point(at.X + left, at.Y + top)
-                : new Point(cursor.X + 18, cursor.Y + 18);
-            Left = Math.Clamp(point.X, at.X + 4, Math.Max(at.X + 4, at.X + area.Width - Width - 8));
-            Top = Math.Clamp(point.Y, at.Y + 4, Math.Max(at.Y + 4, at.Y + area.Height - height - 8));
-            anchor = (Left - at.X, Top - at.Y);
+            var origin = AtDips(at.X, at.Y, source);
+            var size = AtDips(area.Width, area.Height, source);
+            Left = Math.Clamp(point.X, origin.X + 4, Math.Max(origin.X + 4, origin.X + size.X - Width - 8));
+            Top = Math.Clamp(point.Y, origin.Y + 4, Math.Max(origin.Y + 4, origin.Y + size.Y - height - 8));
+            lastOrigin = origin;
             return;
         }
-        if (kept is { } place)
-        {
-            var saved = InDips(new Point(place.Left, place.Top));
-            var frame = Work(new POINT { X = (int)saved.X, Y = (int)saved.Y });
-            Left = Math.Clamp(saved.X, frame.Left, Math.Max(frame.Left, frame.Right - Width - 8));
-            Top = Math.Clamp(saved.Y, frame.Top, Math.Max(frame.Top, frame.Bottom - height - 8));
-            return;
-        }
-        var beside = Work(new POINT { X = (int)cursor.X, Y = (int)cursor.Y });
-        Left = Math.Clamp(cursor.X + 18, beside.Left, Math.Max(beside.Left, beside.Right - Width - 8));
-        Top = Math.Clamp(cursor.Y + 18, beside.Top, Math.Max(beside.Top, beside.Bottom - height - 8));
+        var frame = Work(new POINT { X = (int)point.X, Y = (int)point.Y });
+        Left = Math.Clamp(point.X, frame.Left, Math.Max(frame.Left, frame.Right - Width - 8));
+        Top = Math.Clamp(point.Y, frame.Top, Math.Max(frame.Top, frame.Bottom - height - 8));
     }
 
-    // The game moved: the window stands where it stood on the game, by the client area's
-    // corner, folded back in when the game became smaller.
+    // The game's window moved: the overlay moves by the same shift and stays folded into
+    // the client area. The shift is in the window's units, whatever the screen's DPI is.
     private void FollowTheGame()
     {
-        if (!IsVisible || anchor is not { } kept)
+        if (!IsVisible || !Client(out var area, out var at) || PresentationSource.FromVisual(this)?.CompositionTarget is not { } source)
             return;
-        if (!Client(out var area, out var at))
-            return;
+        var origin = AtDips(at.X, at.Y, source);
+        if (lastOrigin is { } was)
+        {
+            Left += origin.X - was.X;
+            Top += origin.Y - was.Y;
+        }
+        lastOrigin = origin;
         var height = ActualHeight > 0 ? ActualHeight : 420;
-        Left = Math.Clamp(at.X + kept.X, at.X + 4, Math.Max(at.X + 4, at.X + area.Width - Width - 8));
-        Top = Math.Clamp(at.Y + kept.Y, at.Y + 4, Math.Max(at.Y + 4, at.Y + area.Height - height - 8));
+        var size = AtDips(area.Width, area.Height, source);
+        Left = Math.Clamp(Left, origin.X + 4, Math.Max(origin.X + 4, origin.X + size.X - Width - 8));
+        Top = Math.Clamp(Top, origin.Y + 4, Math.Max(origin.Y + 4, origin.Y + size.Y - height - 8));
     }
+
+    // The screen point in the window's units (DIPs), by the composition of the screen the
+    // window is on.
+    private Point AtDips(int x, int y, CompositionTarget? target = null) =>
+        (target ?? PresentationSource.FromVisual(this)?.CompositionTarget) is { } composition
+            ? composition.TransformFromDevice.Transform(new Point(x, y))
+            : new Point(x, y);
 
     // The game's client area on the screen: its place (at) and its size (area), in screen
     // pixels.
