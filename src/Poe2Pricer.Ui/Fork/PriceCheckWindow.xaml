@@ -681,7 +681,7 @@
         <ItemsControl ItemsSource="{Binding Listings}" Focusable="False" Visibility="{Binding HasListings, Converter={StaticResource BoolToVis}}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Padding="2,2" CornerRadius="2" Margin="0,1" Cursor="{Binding Hand}" ToolTip="{Binding Tip}">
+              <Border Padding="2,2" CornerRadius="2" Margin="0,1" Cursor="{Binding Hand}" MouseEnter="ListingEnter" MouseLeave="ListingLeave">
                 <Border.Style>
                   <Style TargetType="Border">
                     <Setter Property="Background" Value="Transparent"/>
@@ -724,5 +724,28 @@
     </StackPanel>
   </Border>
     </ScrollViewer>
+    <Popup x:Name="ListingPopup" AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade">
+      <Border Background="#F50C0A09" BorderBrush="{Binding FrameBrush, Mode=OneWay}" BorderThickness="1" CornerRadius="3" Padding="12,8" MinWidth="240" MaxWidth="420" MouseLeave="FrameLeave">
+        <StackPanel>
+          <TextBlock Text="{Binding FrameTitle, Mode=OneWay}" FontFamily="Palatino Linotype" FontSize="15" TextAlignment="Center" Foreground="{Binding FrameBrush, Mode=OneWay}"/>
+          <Border Height="1" Background="#2A2420" Margin="0,4"/>
+          <ItemsControl ItemsSource="{Binding Implicits}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="12" Foreground="#8888FF" TextAlignment="Center" Margin="2,1" TextWrapping="Wrap"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Height="1" Background="#2A2420" Margin="0,4"/>
+          <ItemsControl ItemsSource="{Binding Explicits}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="12" Foreground="#E8E8E8" TextAlignment="Center" Margin="2,1" TextWrapping="Wrap"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Popup>
   </Grid>
 </Window>

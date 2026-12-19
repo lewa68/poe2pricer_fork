@@ -28,7 +28,11 @@ public sealed record PriceListing(
     // site said nothing (the time it cannot read).
     int ItemLevel = 0,
     int Quality = 0,
-    DateTime? ListedAt = null)
+    DateTime? ListedAt = null,
+    // The item itself, as the fetch gave it: the rarity and the mod lines for the hover frame.
+    string Rarity = "",
+    IReadOnlyList<string>? Implicits = null,
+    IReadOnlyList<string>? Explicits = null)
 {
     public string Price => Amount is { } amount ? amount.ToString("0.##", CultureInfo.CurrentCulture) + " " + Currency : "";
 }
@@ -141,8 +145,15 @@ public sealed class PriceCheckClient : IDisposable
             ItemLevel: item["ilvl"] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out int ilvl) ? ilvl : 0,
             Quality: Quality(item["properties"] as JsonArray),
             ListedAt: listing["indexed"]?.GetValue<string>() is { Length: > 0 } indexed &&
-                DateTime.TryParse(indexed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at : null);
+                DateTime.TryParse(indexed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at : null,
+            Rarity: item["rarity"]?.GetValue<string>() ?? "",
+            Implicits: Lines(item["implicitMods"] as JsonArray),
+            Explicits: Lines(item["explicitMods"] as JsonArray));
     }
+
+    // The mod lines of the fetch's item, as plain texts.
+    private static IReadOnlyList<string> Lines(JsonArray? mods) =>
+        (mods ?? []).Where(node => node is not null).Select(node => node!.GetValue<string>()).Where(line => line.Length > 0).ToArray();
 
     // The quality of the listed copy, out of the item's properties: "Quality" with "+20%".
     private static int Quality(JsonArray? properties)

@@ -98,6 +98,30 @@ public partial class PriceCheckWindow : Window
 
     private void Hidden() => CloseIt();
 
+    // The hovered listing shows the item's own frame in the popup beside the row.
+    private void ListingEnter(object sender, MouseEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PriceCheckListing listing } && listing.HasFrame)
+        {
+            ListingPopup.DataContext = listing;
+            ListingPopup.PlacementTarget = (UIElement)sender;
+            ListingPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Right;
+            ListingPopup.IsOpen = true;
+        }
+    }
+
+    private void ListingLeave(object sender, MouseEventArgs e)
+    {
+        if (!ListingPopup.IsMouseOver)
+            ListingPopup.IsOpen = false;
+    }
+
+    private void FrameLeave(object sender, MouseEventArgs e)
+    {
+        if (!ListingPopup.IsMouseOver)
+            ListingPopup.IsOpen = false;
+    }
+
     // A click into a bound field must not tick the row over (the click bubbles to the row's
     // own binding) - and a field the user starts typing in takes the row into the search.
     private void BoundsInput(object sender, MouseButtonEventArgs e)

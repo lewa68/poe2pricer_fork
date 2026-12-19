@@ -176,6 +176,33 @@ public sealed class PriceCheckListing(PriceListing listing)
     public Cursor? Hand => CanWhisper ? Cursors.Hand : null;
 
     public string? Tip => CanWhisper ? ForkTexts.Get("PcTipWhisperWhat", What) : What is { Length: > 0 } what ? what : null;
+
+    // The item's own frame, shown in the popup while the row is hovered: it is there when
+    // the fetch carried the item's mods.
+    public bool HasFrame => listing.Implicits is { Count: > 0 } || listing.Explicits is { Count: > 0 };
+
+    public IReadOnlyList<string> Implicits => listing.Implicits ?? [];
+
+    public IReadOnlyList<string> Explicits => listing.Explicits ?? [];
+
+    public string FrameTitle => listing.Name is { Length: > 0 } name ? name : What;
+
+    public string FrameRarity => listing.Rarity;
+
+    public System.Windows.Media.Brush FrameBrush => listing.Rarity switch
+    {
+        "Unique" => Frame("#AF6025"),
+        "Rare" => Frame("#FFFF77"),
+        "Magic" => Frame("#8888FF"),
+        _ => Frame("#FFFFFF"),
+    };
+
+    private static System.Windows.Media.Brush Frame(string hex)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
 }
 
 // One line of the "raises"/"lowers the estimate" lists: the mod's text and its factor.
