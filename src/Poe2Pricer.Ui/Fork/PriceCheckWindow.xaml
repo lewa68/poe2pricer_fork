@@ -134,9 +134,50 @@
           </Grid>
         </StackPanel>
       </DataTemplate>
+      <!-- The head's row squeezed into a half-column: the tier, the line, the bounds. -->
+      <DataTemplate x:Key="HeadFilterRow" DataType="{x:Type fork:PriceCheckRow}">
+        <Grid MinHeight="24" Margin="2,2" Background="Transparent">
+          <Grid.Style>
+            <Style TargetType="Grid">
+              <Setter Property="Opacity" Value="0.6"/>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Selected}" Value="True">
+                  <Setter Property="Opacity" Value="1"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Grid.Style>
+          <Grid.InputBindings>
+            <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+          </Grid.InputBindings>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="22"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="42"/>
+            <ColumnDefinition Width="42"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Text="{Binding TierLabel}" FontSize="11" Foreground="{Binding TierBrush, Mode=OneWay, FallbackValue={StaticResource DarkMuted}}" VerticalAlignment="Center"/>
+          <Border Grid.Column="1" CornerRadius="2" Padding="4,1" HorizontalAlignment="Center" Cursor="Hand" ToolTip="{Binding Text}">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="Transparent"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Selected}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource ChipPlate}"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Text}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"/>
+          </Border>
+          <TextBox Grid.Column="2" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="2,0,0,0" HorizontalAlignment="Right"
+                   Style="{StaticResource BoundInput}" Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          <TextBox Grid.Column="3" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="2,0,0,0" HorizontalAlignment="Right"
+                   Style="{StaticResource BoundInput}" Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+        </Grid>
+      </DataTemplate>
       <!-- The total's row: the sigma before the line, its tier column left blank. -->
-      <DataTemplate x:Key="TotalRow" DataType="{x:Type fork:PriceCheckRow}">
-        <StackPanel>
+      <DataTemplate x:Key="TotalRow" DataType="{x:Type fork:PriceCheckRow}">        <StackPanel>
           <Grid MinHeight="26" Margin="0,3" Background="Transparent">
             <Grid.Style>
               <Style TargetType="Grid">
@@ -398,7 +439,15 @@
       <!-- The head's own numbers and the implicits as the clickable filter rows, on the same
            grid as the affixes: the tier column stands empty (the tier letter of an implicit
            is I, of an enchant E, of a rune R). -->
-      <ItemsControl ItemsSource="{Binding HeadRows}" Focusable="False" ItemTemplate="{StaticResource FilterRow}" Margin="0,6,0,0"/>
+      <!-- The head's own numbers in two columns, the same filter rows squeezed: the tier,
+           the line on its plate, and the line's bounds. -->
+      <ItemsControl ItemsSource="{Binding HeadRows}" Focusable="False" ItemTemplate="{StaticResource HeadFilterRow}" Margin="0,6,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="2"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
       <Border Height="1" Background="{StaticResource LineSoft}" Margin="0,6,0,0"/>
 
       <!-- The affixes: the tiers left (the prefixes red-orange, the suffixes grey-blue), the
