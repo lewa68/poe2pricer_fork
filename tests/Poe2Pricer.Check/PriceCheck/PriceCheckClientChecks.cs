@@ -19,7 +19,7 @@ public static class PriceCheckClientChecks
         """;
 
     private const string Fetched = """
-        {"result":[{"id":"l1","item":{"name":"Doom Bolt","typeLine":"Leatherbound Armour","ilvl":81,"properties":[{"name":"Quality","values":[["+20%",1]]}]},"listing":{"indexed":"2026-12-18T15:26:45Z","price":{"type":"~price","amount":12,"currency":"divine"},"account":{"name":"seller","lastCharacterName":"Char","online":{"status":"online"}},"whisper":"@seller Hi, I would like to buy your Doom Bolt"}},{"id":"l2","item":{"typeLine":"Gold Ring","ilvl":79},"listing":{"price":{"amount":340,"currency":"chaos"},"account":{"name":"other"}}}]}
+        {"result":[{"id":"l1","item":{"name":"Doom Bolt","typeLine":"Leatherbound Armour","rarity":"Rare","ilvl":81,"properties":[{"name":"Quality","values":[["+20%",1]]}],"implicitMods":["+8% to all Elemental Resistances"],"explicitMods":[{"description":"262% increased [Evasion|Evasion] Rating","domain":"explicit","hash":"stat.explicit.stat_124859000","mods":[]},"+5% to maximum Mana"]},"listing":{"indexed":"2026-12-18T15:26:45Z","price":{"type":"~price","amount":12,"currency":"divine"},"account":{"name":"seller","lastCharacterName":"Char","online":{"status":"online"}},"whisper":"@seller Hi, I would like to buy your Doom Bolt"}},{"id":"l2","item":{"typeLine":"Gold Ring","ilvl":79},"listing":{"price":{"amount":340,"currency":"chaos"},"account":{"name":"other"}}}]}
         """;
 
     [Fact]
@@ -51,6 +51,11 @@ public static class PriceCheckClientChecks
             That.Equal(81, first.ItemLevel, "the item level of the listed copy");
             That.Equal(20, first.Quality, "the quality of the listed copy");
             That.True(first.ListedAt is not null, "when the listing went up");
+            That.Equal(1, first.Implicits.Count, "the implicit lines for the hover frame");
+            That.Equal("+8% to all Elemental Resistances", first.Implicits[0], "the implicit lines for the hover frame");
+            That.Equal("262% increased Evasion Rating", first.Explicits[0], "the object's description with the wiki markup stripped");
+            That.Equal("+5% to maximum Mana", first.Explicits[1], "the plain string line stands too");
+            That.Equal("Rare", first.Rarity, "the rarity for the hover frame");
             var second = found.Listings[1];
             That.Equal("", second.Name, "a normal item has no name");
             That.Equal("340 Chaos Orb", second.Price);

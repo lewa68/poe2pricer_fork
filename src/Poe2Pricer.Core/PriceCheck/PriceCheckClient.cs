@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using Poe2Pricer.Core.Market;
 
@@ -151,15 +152,20 @@ public sealed class PriceCheckClient : IDisposable
             Explicits: Lines(item["explicitMods"] as JsonArray));
     }
 
-    // The mod lines of the fetch's item, as plain texts; an entry that is not a plain string
-    // (some items send their mods as objects) gives its name.
+    // The mod lines of the fetch's item: the trade sends them as plain strings or as objects
+    // with a description ("262% increased [Evasion|Evasion] Rating" — the wiki markup is
+    // stripped to the word it wraps).
     private static IReadOnlyList<string> Lines(JsonArray? mods) =>
         (mods ?? []).Select(node => node switch
         {
-            System.Text.Json.Nodes.JsonValue value when value.TryGetValue(out string? line) => line,
-            System.Text.Json.Nodes.JsonObject object_ => object_["name"]?.GetValue<string>() ?? "",
+            System.Text.Json.Nodes.JsonValue value when value.TryGetValue(out string? line) => Wiki(line),
+            System.Text.Json.Nodes.JsonObject object_ => Wiki(object_["description"]?.GetValue<string>() ?? object_["name"]?.GetValue<string>() ?? ""),
             _ => "",
         }).Where(line => line.Length > 0).ToArray();
+
+    private static readonly Regex WikiMarkup = new(@"\[(?<keep>[^\[\]|]*)(?:\|[^\[\]]*)?\]", RegexOptions.Compiled);
+
+    private static string Wiki(string line) => WikiMarkup.Replace(line, "$1");
 
     // The quality of the listed copy, out of the item's properties: "Quality" with "+20%".
     private static int Quality(JsonArray? properties)
