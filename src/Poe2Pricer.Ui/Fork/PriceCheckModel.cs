@@ -603,16 +603,15 @@ public sealed class PriceCheckModel : ObservableObject
     public bool CanSearch => !Rows.Any(row => row.Invalid);
 
     // Where a line stands in the list: the computed numbers, the implicits with the enchants,
-    // the prefixes, the suffixes and the runes (a rune is its own line, it is not part of the
-    // base), the totals.
+    // the runes, the prefixes, the suffixes, the totals.
     private static int Rank(StatRow line) => line.Type switch
     {
-        "pseudo" => line.Source == "Property" ? 0 : 4,
+        "pseudo" => line.Source == "Property" ? 0 : 5,
         "implicit" => 1,
         "enchant" => 1,
         "rune" => 2,
-        "explicit" => line.TierLabel.StartsWith("S", StringComparison.Ordinal) ? 3 : 2,
-        _ => 2,
+        "explicit" => line.TierLabel.StartsWith("S", StringComparison.Ordinal) ? 4 : 3,
+        _ => 3,
     };
 
     // The item's own implicits, as the card's blue lines under the numbers.
