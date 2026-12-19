@@ -98,7 +98,9 @@ public partial class PriceCheckWindow : Window
 
     private void Hidden() => CloseIt();
 
-    // The hovered listing shows the item's own frame in the popup beside the row.
+    // The hovered listing shows the item's own frame in the popup beside the row. The popup
+    // is a window of its own: with the game in front it would hide behind it, so its own
+    // window is made topmost while it stands.
     private void ListingEnter(object sender, MouseEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: PriceCheckListing listing } && listing.HasFrame)
@@ -108,6 +110,14 @@ public partial class PriceCheckWindow : Window
             ListingPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Right;
             ListingPopup.IsOpen = true;
         }
+    }
+
+    private void ListingOpened(object? sender, EventArgs e)
+    {
+        if (ListingPopup.Child is null ||
+            System.Windows.PresentationSource.FromVisual(ListingPopup.Child) is not System.Windows.Interop.HwndSource source)
+            return;
+        SetWindowLongPtrW(source.Handle, -20, GetWindowLongPtrW(source.Handle, -20) | 0x8); // WS_EX_TOPMOST
     }
 
     private void ListingLeave(object sender, MouseEventArgs e)
@@ -121,6 +131,12 @@ public partial class PriceCheckWindow : Window
         if (!ListingPopup.IsMouseOver)
             ListingPopup.IsOpen = false;
     }
+
+    [DllImport("user32.dll")]
+    private static extern nint GetWindowLongPtrW(nint hwnd, int index);
+
+    [DllImport("user32.dll")]
+    private static extern nint SetWindowLongPtrW(nint hwnd, int index, nint value);
 
     // A click into a bound field must not tick the row over (the click bubbles to the row's
     // own binding) - and a field the user starts typing in takes the row into the search.
