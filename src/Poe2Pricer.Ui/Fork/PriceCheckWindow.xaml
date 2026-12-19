@@ -55,28 +55,31 @@
       <DockPanel LastChildFill="True" MouseLeftButtonDown="Drag" Background="{StaticResource DarkPanel}">
         <Button DockPanel.Dock="Right" Style="{StaticResource RowDelete}" Width="26" Height="26" Margin="8,0,0,0"
                 ToolTip="{fork:ForkText PcClose}" Command="{Binding CloseCommand}"/>
-        <TextBlock Text="{Binding HeaderTitle}" Foreground="{StaticResource DarkMuted}" VerticalAlignment="Center"
-                   Margin="2,4,0,4" TextTrimming="CharacterEllipsis"/>
+        <TextBlock DockPanel.Dock="Left" TextAlignment="Center" VerticalAlignment="Center" Margin="2,4,0,4" TextTrimming="CharacterEllipsis">
+          <Run Text="◆ " Foreground="{StaticResource Gold}"/><Run Text="{Binding HeaderTitle, Mode=OneWay}" Foreground="{StaticResource DarkMuted}"/>
+        </TextBlock>
       </DockPanel>
 
-      <!-- The item's name in its rarity's colour, on the plate. -->
-      <Border Background="#241F14" BorderBrush="{StaticResource Gold}" BorderThickness="1" Padding="8,6" Margin="0,8,0,0">
-        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{Binding TitleBrush}" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+      <!-- The item's name in its rarity's colour, on the plate with the double gold frame
+           and the flourishes, as the game's own plates. -->
+      <Border Background="#241F14" BorderBrush="{StaticResource Gold}" BorderThickness="2" Padding="3" Margin="0,8,0,0">
+        <Border BorderBrush="#7A6530" BorderThickness="1" Padding="8,5">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <TextBlock Text="❖" Foreground="{StaticResource Gold}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{Binding TitleBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Text="❖" Foreground="{StaticResource Gold}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+          </StackPanel>
+        </Border>
       </Border>
 
       <!-- The card: the rarity, the levels, the sockets, the numbers, the damage in a second,
-           the skills the item grants. -->
-      <ItemsControl ItemsSource="{Binding CardLines}" Focusable="False" Margin="0,6,0,0">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel HorizontalAlignment="Center"/>
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
+           the skills the item grants - one line under another, as the game shows them. -->
+      <ItemsControl ItemsSource="{Binding CardLines}" Focusable="False" Margin="0,6,0,0" HorizontalAlignment="Center">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal" Margin="8,2">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="8,1">
               <TextBlock Text="{Binding Label}" Foreground="{StaticResource DarkMuted}" VerticalAlignment="Center"/>
-              <TextBlock Text="{Binding Value}" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding Value}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
@@ -130,18 +133,36 @@
       <!-- The count of the modifiers, the hidden lines, and whether the item can still be
            changed. -->
       <StackPanel Margin="0,8,0,0">
-        <TextBlock Text="{Binding ModifiersText}" Foreground="{StaticResource DarkMuted}" TextAlignment="Center"/>
-        <Button Content="{Binding HiddenToggleText}" Command="{Binding HiddenCommand}" Style="{StaticResource PlainButton}" Width="Auto"
-                MinWidth="0" HorizontalAlignment="Center" Margin="0,4,0,0" Padding="10,2"/>
-        <Border Background="{StaticResource ChipIdle}" CornerRadius="3" Padding="10,3" HorizontalAlignment="Center" Margin="0,4,0,0">
-          <TextBlock Text="{Binding ModifiableText}" Foreground="{StaticResource DarkMuted}" FontSize="11"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <TextBlock Text="◆ " Foreground="{StaticResource Gold}"/>
+          <TextBlock Text="{Binding ModifiersText}" Foreground="{StaticResource DarkMuted}"/>
+        </StackPanel>
+        <Button Command="{Binding HiddenCommand}" Style="{StaticResource PlainButton}" Width="Auto"
+                MinWidth="0" HorizontalAlignment="Center" Margin="0,4,0,0" Padding="10,2">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="✕ " Foreground="{StaticResource DarkMuted}"/>
+            <TextBlock Text="{Binding HiddenToggleText}"/>
+          </StackPanel>
+        </Button>
+        <Border Background="{StaticResource Chip}" CornerRadius="3" Padding="10,3" HorizontalAlignment="Center" Margin="0,4,0,0">
+          <TextBlock Text="{Binding ModifiableText}" Foreground="#DDDDE8" FontSize="11"/>
         </Border>
       </StackPanel>
 
       <!-- The presets (which lines go into the search) and the tolerance they are taken by. -->
       <WrapPanel HorizontalAlignment="Center" Margin="0,10,0,0">
-        <Button Content="{fork:ForkText PcPresetPseudo}" Command="{Binding PseudoCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="0" Margin="0"/>
-        <Button Content="{fork:ForkText PcPresetBase}" Command="{Binding BaseCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="0"/>
+        <Button Command="{Binding PseudoCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="0" Margin="0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="◆ " Foreground="{StaticResource Gold}"/>
+            <TextBlock Text="{fork:ForkText PcPresetPseudo}"/>
+          </StackPanel>
+        </Button>
+        <Button Command="{Binding BaseCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="◇ " Foreground="{StaticResource DarkMuted}"/>
+            <TextBlock Text="{fork:ForkText PcPresetBase}"/>
+          </StackPanel>
+        </Button>
         <TextBlock Text="{fork:ForkText SearchRange}" ToolTip="{fork:ForkText TipSearchRange}" Style="{StaticResource RowText}" Margin="12,0,6,0" VerticalAlignment="Center"/>
         <TextBox Width="44" Text="{Binding Range, UpdateSourceTrigger=PropertyChanged}" ToolTip="{fork:ForkText TipSearchRange}" Style="{StaticResource Input}"/>
       </WrapPanel>

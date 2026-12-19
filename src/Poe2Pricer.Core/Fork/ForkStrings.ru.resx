@@ -244,7 +244,7 @@
     <value>Применить предложенные фильтры</value>
   </data>
   <data name="PcColumnPrice" xml:space="preserve">
-    <value>Цена</value>
+    <value>↑ Цена</value>
   </data>
   <data name="PcColumnIlvl" xml:space="preserve">
     <value>iLvl</value>

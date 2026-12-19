@@ -244,7 +244,7 @@
     <value>Apply suggested filters</value>
   </data>
   <data name="PcColumnPrice" xml:space="preserve">
-    <value>Price</value>
+    <value>↑ Price</value>
   </data>
   <data name="PcColumnIlvl" xml:space="preserve">
     <value>iLvl</value>
