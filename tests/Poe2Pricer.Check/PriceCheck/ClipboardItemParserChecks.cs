@@ -187,6 +187,22 @@ public static class ClipboardItemParserChecks
     }
 
     [Fact]
+    public static void ANegativeRollIsCleanedOff()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse("""
+            Item Class: Body Armours
+            Rarity: Unique
+            Queen of the Forest
+            Smuggler Coat
+            --------
+            { Unique Modifier — Elemental, Fire, Resistance }
+            -11(-15--10)% to Fire Resistance
+            """), "the unique armour");
+        That.Equal("-11% to Fire Resistance", item.Explicits[0].Text, "the negative range is taken off the line");
+        That.Null(item.Explicits[0].RollRange, "no fork is shown for a negative range");
+    }
+
+    [Fact]
     public static void WhatIsNotAnItemIsRefused()
     {
         That.Null(ClipboardItemParser.Parse(ParserSamples.UncutGem), "an uncut gem is not priced by its stats");

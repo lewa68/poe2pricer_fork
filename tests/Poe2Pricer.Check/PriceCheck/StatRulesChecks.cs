@@ -226,11 +226,14 @@ public static class StatRulesChecks
             Name = "The Nameless Ring",
             Explicits =
             [
-                new ItemMod { Text = "+50 to maximum Life", Values = [50], Affix = null, Modifier = null, Tier = null, Tags = [] },
+                new ItemMod { Text = "+50 to maximum Life", Values = [50] },
+                new ItemMod { Text = "+8% to Fire Resistance", Values = [8], Affix = null, Modifier = null, Tier = null, Tags = [] },
             ],
         };
         var rows = StatRules.WithPreset(unique, Site(), 10, Preset.Pseudo);
-        That.True(rows.Where(row => !row.Hidden).All(row => row.Selected), "hardly anything to show: everything goes in");
+        That.True(rows.Where(row => row.Type == "explicit").All(row => row.Selected), "the unique's own lines go into the search by themselves");
+        That.Null(rows.FirstOrDefault(row => row.Text == "+58% total Elemental Resistance"), "a unique is not asked for by its totals");
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "+8% to Fire Resistance"), "its own resist line stays in the list");
         var query = StatRules.Query(unique, rows.Where(row => row.Selected).ToArray());
         That.True(query.Json.Contains("\"name\":\"The Nameless Ring\""), "a unique is asked for by its name");
         That.True(query.Json.Contains("\"type\":\"Gold Ring\""), "and its base type");

@@ -439,6 +439,6 @@ public static partial class ClipboardItemParser
         return parsed;
     }
 
-    [GeneratedRegex(@"\(\s*\d[\d.,]*\s*[-–]\s*\d[\d.,]*\s*\)")]
+    [GeneratedRegex(@"\(\s*[+\-]?\d[\d.,]*\s*[-–]\s*[+\-]?\d[\d.,]*\s*\)")]
     private static partial Regex StatRange();
 }

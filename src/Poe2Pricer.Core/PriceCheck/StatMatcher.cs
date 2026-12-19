@@ -14,8 +14,8 @@ public sealed record StatMatch(string Id, string Type, IReadOnlyList<double> Val
 public static class StatMatcher
 {
     // The roll range the game prints after a value with the advanced descriptions on
-    // ("+55(40-49) to maximum Life").
-    private static readonly Regex Range = new(@"\(\s*\d[\d.,]*\s*[-–]\s*\d[\d.,]*\s*\)", RegexOptions.Compiled);
+    // ("+55(40-49) to maximum Life"), the numbers may be negative ("-11(-15--10)% ...").
+    private static readonly Regex Range = new(@"\(\s*[+\-]?\d[\d.,]*\s*[-–]\s*[+\-]?\d[\d.,]*\s*\)", RegexOptions.Compiled);
 
     // The marker the game puts after a line ("36% increased Physical Damage (rune)").
     private static readonly Regex Marker = new(

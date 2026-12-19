@@ -192,12 +192,18 @@ public static class StatRules
         if (preset == Preset.Pseudo)
         {
             rows.AddRange(Properties(item, range));
-            rows.AddRange(PseudoRules(item, stats, range, consumed));
+            // A unique is not asked for by its totals: its own lines are what it is paid for,
+            // and every one of them stays in the list.
+            if (item.Rarity != ItemRarity.Unique)
+                rows.AddRange(PseudoRules(item, stats, range, consumed));
         }
         rows.AddRange(Mods(item, stats, range, preset, consumed));
-        // A unique with hardly anything to show: everything it has goes into the search.
-        if (item.Rarity == ItemRarity.Unique && rows.Count(row => !row.Hidden) <= 3)
-            rows = rows.Select(row => row with { Selected = true }).ToList();
+        if (item.Rarity == ItemRarity.Unique)
+        {
+            // The unique's own lines go into the search by themselves (the head's numbers do
+            // not: nobody filters a unique by its item level).
+            rows = rows.Select(row => row.Type == "explicit" ? row with { Selected = true } : row).ToList();
+        }
         return rows;
     }
 
