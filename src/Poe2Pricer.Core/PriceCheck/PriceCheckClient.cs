@@ -151,9 +151,15 @@ public sealed class PriceCheckClient : IDisposable
             Explicits: Lines(item["explicitMods"] as JsonArray));
     }
 
-    // The mod lines of the fetch's item, as plain texts.
+    // The mod lines of the fetch's item, as plain texts; an entry that is not a plain string
+    // (some items send their mods as objects) gives its name.
     private static IReadOnlyList<string> Lines(JsonArray? mods) =>
-        (mods ?? []).Where(node => node is not null).Select(node => node!.GetValue<string>()).Where(line => line.Length > 0).ToArray();
+        (mods ?? []).Select(node => node switch
+        {
+            System.Text.Json.Nodes.JsonValue value when value.TryGetValue(out string? line) => line,
+            System.Text.Json.Nodes.JsonObject object_ => object_["name"]?.GetValue<string>() ?? "",
+            _ => "",
+        }).Where(line => line.Length > 0).ToArray();
 
     // The quality of the listed copy, out of the item's properties: "Quality" with "+20%".
     private static int Quality(JsonArray? properties)

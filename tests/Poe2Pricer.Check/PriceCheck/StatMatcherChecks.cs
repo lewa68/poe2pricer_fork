@@ -7,6 +7,17 @@ namespace Poe2Pricer.Check;
 // own list, asked once by hand and kept as data/trade-stats-sample.json.
 public static class StatMatcherChecks
 {
+    // The trade site's plural stat meets the game's plural line through the relaxed key.
+    [Fact]
+    public static void APluralLineMeetsTheSingularStat()
+    {
+        const string json = """{"result":[{"id":"implicit","label":"Implicit","entries":[{"id":"implicit.stat_1416292992","text":"Has # Charm Slot","type":"implicit"}]}]}""";
+        var stats = TradeStats.FromApi(json);
+        var found = StatMatcher.Match(stats, "Has 2 Charm Slots", ["implicit"]);
+        That.True(found.Count > 0, "the plural line meets the singular stat");
+        That.Equal("implicit.stat_1416292992", found[0].Id);
+    }
+
     private static TradeStats Site() =>
         TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
 

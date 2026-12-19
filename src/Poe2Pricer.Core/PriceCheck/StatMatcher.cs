@@ -50,14 +50,30 @@ public static class StatMatcher
     }
 
     // Which stats of the wanted groups the line meets, matched by key. An empty answer: the
-    // trade site does not know the line.
+    // trade site does not know the line. When the exact key meets nothing, a second pass
+    // compares the relaxed keys, where a trailing "s" is dropped ("Has 2 Charm Slots" meets
+    // the site's "Has # Charm Slot").
     public static IReadOnlyList<StatMatch> Match(TradeStats stats, string modText, IReadOnlyCollection<string> types)
     {
         var key = Key(modText);
         var values = Numbers(modText);
-        return stats.All
+        var found = stats.All
             .Where(stat => types.Contains(stat.Type) && Key(stat.Text) == key)
             .Select(stat => new StatMatch(stat.Id, stat.Type, values))
-            .ToArray();
+            .ToList();
+        if (found.Count > 0)
+            return found;
+        var relaxed = RelaxedKey(modText);
+        return stats.All
+            .Where(stat => types.Contains(stat.Type) && RelaxedKey(stat.Text) == relaxed)
+            .Select(stat => new StatMatch(stat.Id, stat.Type, values))
+            .ToList();
     }
+
+    // The exact key with a trailing "s" dropped from every word: the game's plural meets the
+    // site's singular. Both sides are squeezed the same way, so nothing false matches that
+    // would not match exactly either.
+    public static string RelaxedKey(string text) =>
+        string.Join(" ", Key(text).Split(' ')
+            .Select(word => word.Length > 3 && word.EndsWith("s", StringComparison.Ordinal) ? word[..^1] : word));
 }
