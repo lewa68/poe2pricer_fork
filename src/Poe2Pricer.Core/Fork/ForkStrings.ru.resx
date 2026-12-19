@@ -177,6 +177,9 @@
   <data name="PcRarityAny" xml:space="preserve">
     <value>Любая редкость</value>
   </data>
+  <data name="PcRarityGem" xml:space="preserve">
+    <value>Гем</value>
+  </data>
   <data name="PcRarityNonUnique" xml:space="preserve">
     <value>Неуникальный</value>
   </data>

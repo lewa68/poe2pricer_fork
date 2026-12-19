@@ -279,6 +279,19 @@ public static class StatRulesChecks
     }
 
     [Fact]
+    public static void ASkillGemIsPricedByItsLevel()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SkillGem), "the gem is an item");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo);
+        var level = That.NotNull(rows.FirstOrDefault(row => row.Text == "Gem Level: 19"), "the gem's level as a filter row");
+        That.True(level.Selected, "the level is what a gem is asked for by");
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray());
+        That.True(query.Json.Contains("\"term\":\"Arctic Armour\""), "the gem's name is the term");
+        That.True(query.Json.Contains("\"category\":{\"option\":\"gem.activegem\"}"), "the gem's category");
+        That.True(query.Json.Contains("\"gem_level\":{\"min\":17}"), "the level filter with its bound, ten percent under");
+    }
+
+    [Fact]
     public static void SocketsAboveTheNormComeTakenByThemselves()
     {
         var bow = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithRuneAndFractured), "the two-socket bow");

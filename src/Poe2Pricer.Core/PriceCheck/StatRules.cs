@@ -106,6 +106,8 @@ public static class StatRules
         ["Flasks"] = "flask",
         ["Charms"] = "flask.charm",
         ["Waystones"] = "map.waystone",
+        ["Skill Gems"] = "gem.activegem",
+        ["Support Gems"] = "gem.supportgem",
         ["Tablets"] = "map.tablet",
         ["Tablet"] = "map.tablet",
     };
@@ -211,6 +213,8 @@ public static class StatRules
         // The head's own numbers are filter rows too: the item level, the required level, the
         // quality and the rune sockets (a socket above the base's norm comes taken by
         // itself).
+        if (item.GemLevel > 0)
+            yield return Property("item.gem_level", "Gem Level", item.GemLevel, selected: true, range);
         if (item.ItemLevel > 0)
             yield return Property("item.ilvl", "Item Level", item.ItemLevel, selected: false, range);
         if (item.RequiredLevel is { } req)

@@ -98,6 +98,7 @@ public static partial class ClipboardItemParser
             Corrupted = read.Corrupted,
             Unidentified = read.Unidentified,
             CraftedCount = read.Crafted,
+            GemLevel = read.GemLevel,
         };
     }
 
@@ -130,6 +131,7 @@ public static partial class ClipboardItemParser
         public bool Corrupted;
         public bool Unidentified;
         public int Crafted;
+        public int GemLevel;
     }
 
     // The sections of the text: the lines between the "--------" lines, empty ones dropped.
@@ -247,6 +249,9 @@ public static partial class ClipboardItemParser
                 break;
             case "Item Level":
                 read.ItemLevel = (int)First(value);
+                break;
+            case "Level":
+                read.GemLevel = (int)First(value);
                 break;
             case "Sockets":
                 read.Sockets = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
@@ -388,6 +393,7 @@ public static partial class ClipboardItemParser
         "Magic" => ItemRarity.Magic,
         "Rare" => ItemRarity.Rare,
         "Unique" => ItemRarity.Unique,
+        "Gem" => ItemRarity.Gem,
         _ => null,
     };
 

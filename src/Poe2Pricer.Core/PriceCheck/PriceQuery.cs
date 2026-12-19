@@ -51,6 +51,7 @@ internal static class PriceQueryBuild
         ["item.quality"] = "type_filters.filters.quality",
         ["item.req_level"] = "req_filters.filters.lvl",
         ["item.rune_sockets"] = "equipment_filters.filters.rune_sockets",
+        ["item.gem_level"] = "misc_filters.filters.gem_level",
     };
 
     public static PriceQuery Make(ClipboardItem item, IReadOnlyList<StatRow> rows, PriceOptions? options = null)
@@ -75,7 +76,15 @@ internal static class PriceQueryBuild
 
         var unique = item.Rarity == ItemRarity.Unique;
         var category = StatRules.CategoryOf(item.ItemClass);
-        if (unique)
+        if (item.Rarity == ItemRarity.Gem)
+        {
+            // A gem is asked for by its name (the search term) in its category, and by its
+            // level (the level row comes selected).
+            query["term"] = item.BaseType;
+            if (category is { Length: > 0 })
+                Set(filters, "type_filters.filters.category.option", category);
+        }
+        else if (unique)
         {
             // A unique is asked for by its name and its base type, whatever the preset.
             if (item.Name is { Length: > 0 })

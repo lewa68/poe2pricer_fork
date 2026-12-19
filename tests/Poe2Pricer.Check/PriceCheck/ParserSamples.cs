@@ -222,6 +222,24 @@ internal static class ParserSamples
 
         """;
 
+    // A skill gem, as the game puts it on the clipboard: the price is asked for by the gem's
+    // name (the term) in its category and by its level.
+    public static string SkillGem => """
+        Item Class: Skill Gems
+        Rarity: Gem
+        Arctic Armour
+        --------
+        Level: 19
+        --------
+        Requires: Level 68, 93 Int
+        --------
+        Quality: +20% (augmented)
+        --------
+        +43% to Cold Exposure Amplification
+        --------
+        Right Click to add this Skill Gem...
+        """;
+
     public static string UncutGem => """
         Item Class: Uncut Skill Gems
         Rarity: Currency

@@ -330,6 +330,7 @@ public sealed class PriceCheckModel : ObservableObject
                 ItemRarity.Unique => Color.FromRgb(0xAF, 0x60, 0x25),
                 ItemRarity.Rare => Color.FromRgb(0xFF, 0xFF, 0x77),
                 ItemRarity.Magic => Color.FromRgb(0x88, 0x88, 0xFF),
+                ItemRarity.Gem => Color.FromRgb(0x88, 0xAF, 0xFF),
                 _ => Color.FromRgb(0xFF, 0xFF, 0xFF),
             };
             var brush = new SolidColorBrush(colour);

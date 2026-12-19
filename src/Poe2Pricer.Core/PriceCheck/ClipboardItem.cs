@@ -10,6 +10,7 @@ public enum ItemRarity
     Magic,
     Rare,
     Unique,
+    Gem,
 }
 
 // One modifier line as the game shows it. With the advanced descriptions on, the game puts
@@ -102,4 +103,7 @@ public sealed record ClipboardItem
 
     // The crafted modifiers the item holds, by their own headers.
     public int CraftedCount { get; init; }
+
+    // The gem's level, for the gems (their price is asked for by it).
+    public int GemLevel { get; init; }
 }

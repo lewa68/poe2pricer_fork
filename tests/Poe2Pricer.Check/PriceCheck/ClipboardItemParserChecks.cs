@@ -176,6 +176,16 @@ public static class ClipboardItemParserChecks
     }
 
     [Fact]
+    public static void ASkillGemIsParsedWithItsLevel()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SkillGem), "the gem is an item");
+        That.Equal(ItemRarity.Gem, item.Rarity);
+        That.Equal("Arctic Armour", item.BaseType);
+        That.Equal(19, item.GemLevel);
+        That.Equal(20, item.Quality);
+    }
+
+    [Fact]
     public static void WhatIsNotAnItemIsRefused()
     {
         That.Null(ClipboardItemParser.Parse(ParserSamples.UncutGem), "an uncut gem is not priced by its stats");
