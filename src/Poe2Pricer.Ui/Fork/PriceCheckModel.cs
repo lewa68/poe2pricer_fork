@@ -74,13 +74,45 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     public string Min
     {
         get => min;
-        set => SetProperty(ref min, value);
+        set
+        {
+            if (SetProperty(ref min, value))
+            {
+                minTouched = true;
+                OnPropertyChanged(nameof(Invalid));
+            }
+        }
     }
 
     public string Max
     {
         get => max;
-        set => SetProperty(ref max, value);
+        set
+        {
+            if (SetProperty(ref max, value))
+            {
+                maxTouched = true;
+                OnPropertyChanged(nameof(Invalid));
+            }
+        }
+    }
+
+    private bool minTouched, maxTouched;
+
+    // The fields the user typed stand over the tolerance the mode recalculates.
+    public bool MinTouched => minTouched;
+    public bool MaxTouched => maxTouched;
+
+    // Both fields hold numbers and the lower is over the higher: the row is wrong and the
+    // search stands down until it is fixed.
+    public bool Invalid
+    {
+        get
+        {
+            var low = Number(Min);
+            var high = Number(Max);
+            return low is { } a && high is { } b && a > b;
+        }
     }
 
     // The line's bounds are folded into the row; the pencil unfolds them.
@@ -90,8 +122,9 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
         set => SetProperty(ref boundsOpen, value);
     }
 
-    // The line as the search takes it.
-    public StatRow Taken() => Stat with { Selected = Selected && Searchable, Min = Number(Min) ?? Stat.Min, Max = Number(Max) ?? Stat.Max };
+    // The line as the search takes it: what was typed goes in as it is - an empty field is
+    // no bound at all (never zero, never the item's own value).
+    public StatRow Taken() => Stat with { Selected = Selected && Searchable, Min = Number(Min) ?? double.NaN, Max = Number(Max) ?? double.NaN };
 
     internal static string Show(double value) => double.IsNaN(value) ? "" : value.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -149,9 +182,10 @@ public sealed record EstimateSignal(string Text, string Factor);
 // calls it (Name).
 public sealed record Choice(string Id, string Name);
 
-// One line of the item's card: the label ("Item level"), the value ("80") and, when the
-// value has a colour of its own (the rarity, the game's blue defences), the brush.
-public sealed record CardLine(string Label, string Value, Brush? ValueBrush = null);
+// One line of the item's card: the label ("Item level"), the value ("80"), the brush when
+// the value has a colour of its own (the rarity, the game's blue), and whether the line is
+// one of the blue pills (a granted skill, a crafted count).
+public sealed record CardLine(string Label, string Value, Brush? ValueBrush = null, bool Pill = false);
 
 // The price check window (FORK.md, "Прайс-чек") in the trade overlay's make-up: the item's
 // card, its lines as chips with the tier left and the value right, the estimate out of the
@@ -186,6 +220,15 @@ public sealed class PriceCheckModel : ObservableObject
     public event Action? CloseAsked;
 
     public ObservableCollection<PriceCheckRow> Rows { get; } = [];
+
+    // The rows as the window lays them out: the base numbers and the implicits in the head,
+    // the affixes in the table, the totals under them. The master list Rows keeps everything
+    // for the search; the three are its views.
+    public IReadOnlyList<PriceCheckRow> HeadRows { get; private set; } = [];
+
+    public IReadOnlyList<PriceCheckRow> ModRows { get; private set; } = [];
+
+    public IReadOnlyList<PriceCheckRow> TotalRows { get; private set; } = [];
 
     // Every line the rules made, the hidden ones too - the search of the hidden ones that are
     // selected goes into the query as well.
@@ -340,6 +383,19 @@ public sealed class PriceCheckModel : ObservableObject
 
     public string EstimateReliability { get; private set; } = "";
 
+    // The reliability in its own colour: high green, medium amber, low red.
+    public Brush EstimateReliabilityBrush { get; private set; } = Frozen("#7CC06A");
+
+    // The results panel comes up only after a search has been made.
+    public bool HasResults { get; private set; }
+
+    public bool HasListings { get; private set; }
+
+    // The crafted modifiers, said under the affixes when there are any.
+    public string CraftedText => Item.CraftedCount > 0 ? ForkTexts.Get("PcCrafted", Item.CraftedCount) : "";
+
+    public bool HasCrafted => Item.CraftedCount > 0;
+
     public bool HasEstimate => EstimatePrice.Length > 0;
 
     public bool HasRaises => Raises.Count > 0;
@@ -454,10 +510,11 @@ public sealed class PriceCheckModel : ObservableObject
         private set => SetProperty(ref selectedMode, value);
     }
 
-    // The lines with the selection of a preset.
+    // The lines with the selection of a preset. The quick price asks for the exact numbers,
+    // the broad one ten percent under them, the craft base the exact ones of the raw lines.
     private void Take(Preset preset, string mode)
     {
-        var percent = int.TryParse(range.Trim(), out var parsed) ? Math.Clamp(parsed, 0, 90) : 10;
+        var percent = mode switch { "broad" => 10, _ => 0 };
         Show(StatRules.WithPreset(Item, Stats, percent, preset), keepSelection: false);
         EstimateSignals();
         SelectedMode = mode;
@@ -473,21 +530,65 @@ public sealed class PriceCheckModel : ObservableObject
             ? Rows.GroupBy(row => (row.Stat.Type, row.Stat.Text)).ToDictionary(group => group.Key, group => group.Last().Selected)
             : null;
         all = lines;
+        // What the user typed by hand stands over the mode's tolerance: carried over to the
+        // new rows of the same line.
+        var typed = Rows.Where(row => row.MinTouched || row.MaxTouched)
+            .GroupBy(row => (row.Stat.Type, row.Stat.Text)).ToDictionary(group => group.Key, group => group.Last());
         Rows.Clear();
         // The rows read top down as the game shows them: the base numbers first, then the
         // implicits, the prefixes, the suffixes - and the totals last. The order of the
         // search is not touched: the same lines go into it, hidden ones included.
+        var heads = new List<PriceCheckRow>();
+        var mods = new List<PriceCheckRow>();
+        var totals = new List<PriceCheckRow>();
         foreach (var pair in lines.Select((line, index) => (line, index)).OrderBy(pair => Rank(pair.line) * 1000 + pair.index)
                      .Where(pair => ShowHidden || !pair.line.Hidden))
         {
             var row = new PriceCheckRow(pair.line);
             if (chosen is not null && chosen.TryGetValue((pair.line.Type, pair.line.Text), out var selected))
                 row.Selected = selected;
+            if (typed.TryGetValue((pair.line.Type, pair.line.Text), out var old))
+            {
+                if (old.MinTouched)
+                    row.Min = old.Min;
+                if (old.MaxTouched)
+                    row.Max = old.Max;
+            }
+            row.PropertyChanged += RowChanged;
             Rows.Add(row);
+            switch (Rank(pair.line))
+            {
+                case 0 or 1:
+                    heads.Add(row);
+                    break;
+                case 4:
+                    totals.Add(row);
+                    break;
+                default:
+                    mods.Add(row);
+                    break;
+            }
         }
+        HeadRows = heads;
+        ModRows = mods;
+        TotalRows = totals;
+        OnPropertyChanged(nameof(HeadRows));
+        OnPropertyChanged(nameof(ModRows));
+        OnPropertyChanged(nameof(TotalRows));
+        OnPropertyChanged(nameof(CanSearch));
         OnPropertyChanged(nameof(Range));
         OnPropertyChanged(nameof(HiddenToggleText));
     }
+
+    // A field of a row changed: the validity of the whole search may have turned.
+    private void RowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PriceCheckRow.Min) or nameof(PriceCheckRow.Max))
+            OnPropertyChanged(nameof(CanSearch));
+    }
+
+    // The search stands until every row's numbers make sense.
+    public bool CanSearch => !Rows.Any(row => row.Invalid);
 
     // Where a line stands in the list: the computed numbers, the implicits with the enchants
     // and the runes, the prefixes, the suffixes, the totals.
@@ -516,48 +617,25 @@ public sealed class PriceCheckModel : ObservableObject
             _ => Frozen("#FFFFFF"),
         };
         var defence = Frozen("#8888FF");
+        var white = Frozen("#FFFFFF");
         var lines = new List<CardLine>
         {
             new(ForkTexts.Get("PcCardRarity"), ForkTexts.Get("PcRarity" + Item.Rarity), rarity),
-            new(ForkTexts.Get("PcCardItemLevel"), Item.ItemLevel.ToString(CultureInfo.InvariantCulture)),
+            new(ForkTexts.Get("PcCardItemLevel"), Item.ItemLevel.ToString(CultureInfo.InvariantCulture), white),
         };
         if (Item.RequiredLevel is { } level)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardRequires"), level.ToString(CultureInfo.InvariantCulture)));
+            lines.Add(new CardLine(ForkTexts.Get("PcCardRequires"), level.ToString(CultureInfo.InvariantCulture), white));
         if (Item.Quality > 0)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardQuality"), "+" + Item.Quality + "%"));
+            lines.Add(new CardLine(ForkTexts.Get("PcCardQuality"), "+" + Item.Quality + "%", white));
         if (Item.Sockets > 0)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardSockets"), Item.Sockets.ToString(CultureInfo.InvariantCulture)));
-        if (Item.Armour is { } armour)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardArmour"), Shown(armour)));
-        if (Item.Evasion is { } evasion)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardEvasion"), Shown(evasion), defence));
-        if (Item.EnergyShield is { } shield)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardEnergyShield"), Shown(shield), defence));
-        if (Item.Ward is { } ward)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardWard"), Shown(ward), defence));
-        if (Item.BlockChance is { } block)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardBlock"), Shown(block) + "%"));
-        if (Item.AttacksPerSecond is { } perSecond)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardAps"), Shown(perSecond)));
-        if (Item.CriticalHitChance is { } crit)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardCrit"), Shown(crit) + "%"));
-        if (Item.AttacksPerSecond is { } speed && Item.Damage.Count > 0)
-        {
-            double Per(IEnumerable<ItemDamage> kinds) => kinds.Average(damage => (damage.Min + damage.Max) / 2) * speed;
-            var physical = Item.Damage.Where(damage => damage.Kind == "physical").ToArray();
-            var elemental = Item.Damage.Where(damage => damage.Kind is "fire" or "cold" or "lightning").ToArray();
-            var physicalDps = physical.Length > 0 ? Per(physical) : 0;
-            var elementalDps = elemental.Length > 0 ? Per(elemental) : 0;
-            if (physical.Length > 0)
-                lines.Add(new CardLine(ForkTexts.Get("PcCardPhysDps"), Shown(physicalDps)));
-            if (elemental.Length > 0)
-                lines.Add(new CardLine(ForkTexts.Get("PcCardElemDps"), Shown(elementalDps)));
-            if (physical.Length + elemental.Length > 0)
-                lines.Add(new CardLine(ForkTexts.Get("PcCardTotalDps"), Shown(physicalDps + elementalDps)));
-        }
+            lines.Add(new CardLine(ForkTexts.Get("PcCardSockets"), Item.Sockets.ToString(CultureInfo.InvariantCulture), white));
+        // The defences and the weapon's numbers are no card lines: they are the head's own
+        // filter rows (HeadRows), clickable, with their bounds.
+        if (Item.CraftedCount > 0)
+            lines.Add(new CardLine(ForkTexts.Get("PcCraftedLabel"), ForkTexts.Get("PcCrafted", Item.CraftedCount), Frozen("#88AFFF"), true));
         foreach (var skill in Item.Implicits.Concat(Item.Explicits).Concat(Item.Enchants)
                      .Where(mod => mod.Text.StartsWith("Grants Skill", StringComparison.Ordinal)))
-            lines.Add(new CardLine(ForkTexts.Get("PcCardGranted"), skill.Text["Grants Skill:".Length..].Trim()));
+            lines.Add(new CardLine(ForkTexts.Get("PcCardGranted"), skill.Text["Grants Skill:".Length..].Trim(), Frozen("#88AFFF"), true));
         CardLines = lines;
         ImplicitLines = [.. Item.Implicits.Select(mod => mod.Text)];
         OnPropertyChanged(nameof(CardLines));
@@ -621,9 +699,13 @@ public sealed class PriceCheckModel : ObservableObject
     // thread's to call.
     public void Apply(PriceSearch found)
     {
+        HasResults = true;
         Listings.Clear();
         foreach (var listing in found.Listings)
             Listings.Add(new PriceCheckListing(listing));
+        HasListings = Listings.Count > 0;
+        OnPropertyChanged(nameof(HasResults));
+        OnPropertyChanged(nameof(HasListings));
         SearchId = found.SearchId;
         Estimate(found.Listings);
         Status = found.Problem is { } problem
@@ -644,10 +726,13 @@ public sealed class PriceCheckModel : ObservableObject
         {
             EstimatePrice = EstimateRange = EstimateReliability = "";
             EstimateCurrency = "";
+            EstimateReliabilityBrush = Frozen("#7CC06A");
             OnPropertyChanged(nameof(HasEstimate));
             OnPropertyChanged(nameof(EstimatePrice));
+            OnPropertyChanged(nameof(EstimateCurrency));
             OnPropertyChanged(nameof(EstimateRange));
             OnPropertyChanged(nameof(EstimateReliability));
+            OnPropertyChanged(nameof(EstimateReliabilityBrush));
             return;
         }
         var values = group.Select(listing => listing.Item1).OrderBy(value => value).ToArray();
@@ -656,13 +741,15 @@ public sealed class PriceCheckModel : ObservableObject
         EstimateCurrency = group.Key;
         EstimateRange = ForkTexts.Get("PcEstimateRange", values[0].ToString("0.##", CultureInfo.CurrentCulture),
             values[^1].ToString("0.##", CultureInfo.CurrentCulture), Short(group.Key));
-        EstimateReliability = ForkTexts.Get("PcEstimateReliability",
-            ForkTexts.Get(values.Length >= 8 ? "PcReliabilityHigh" : values.Length >= 4 ? "PcReliabilityMedium" : "PcReliabilityLow"));
+        var level = values.Length >= 8 ? "PcReliabilityHigh" : values.Length >= 4 ? "PcReliabilityMedium" : "PcReliabilityLow";
+        EstimateReliability = ForkTexts.Get("PcEstimateReliability", ForkTexts.Get(level));
+        EstimateReliabilityBrush = Frozen(level == "PcReliabilityHigh" ? "#7CC06A" : level == "PcReliabilityMedium" ? "#E0A44F" : "#C0392B");
         OnPropertyChanged(nameof(HasEstimate));
         OnPropertyChanged(nameof(EstimatePrice));
         OnPropertyChanged(nameof(EstimateCurrency));
         OnPropertyChanged(nameof(EstimateRange));
         OnPropertyChanged(nameof(EstimateReliability));
+        OnPropertyChanged(nameof(EstimateReliabilityBrush));
     }
 
     // The currency's name, cut the way the estimate line shows it: the last word ("Orb").

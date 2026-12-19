@@ -106,10 +106,19 @@
     <value>Quick price</value>
   </data>
   <data name="PcPresetBase" xml:space="preserve">
-    <value>Base item</value>
+    <value>Craft base</value>
+  </data>
+  <data name="PcCraftedLabel" xml:space="preserve">
+    <value>Craft</value>
+  </data>
+  <data name="PcCrafted" xml:space="preserve">
+    <value>{0} crafted modifiers</value>
+  </data>
+  <data name="PcBounds" xml:space="preserve">
+    <value>min / max</value>
   </data>
   <data name="PcSearch" xml:space="preserve">
-    <value>Search</value>
+    <value>SEARCH</value>
   </data>
   <data name="PcTradeSite" xml:space="preserve">
     <value>Trade site</value>
@@ -118,7 +127,7 @@
     <value>Searching…</value>
   </data>
   <data name="PcResults" xml:space="preserve">
-    <value>{0} of {1} results · pathofexile.com/trade</value>
+    <value>{0}/{1} · Results from pathofexile.com/trade2</value>
   </data>
   <data name="PcNoListings" xml:space="preserve">
     <value>No results</value>
@@ -226,7 +235,7 @@
     <value>Range: {0}–{1} {2}</value>
   </data>
   <data name="PcEstimateReliability" xml:space="preserve">
-    <value>Reliability: {0}</value>
+    <value>Confidence: {0}</value>
   </data>
   <data name="PcReliabilityHigh" xml:space="preserve">
     <value>High</value>

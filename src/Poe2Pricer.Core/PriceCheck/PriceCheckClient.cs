@@ -121,8 +121,7 @@ public sealed class PriceCheckClient : IDisposable
 
     // One entry of the fetch answer.
     internal static PriceListing? Read(JsonObject? entry, IReadOnlyDictionary<string, string> currencies)
-    {
-        var item = entry?["item"] as JsonObject;
+    {        var item = entry?["item"] as JsonObject;
         var listing = entry?["listing"] as JsonObject;
         if (entry is null || item is null || listing is null)
             return null;

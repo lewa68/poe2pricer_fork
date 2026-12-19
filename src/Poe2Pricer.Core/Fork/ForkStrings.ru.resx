@@ -106,10 +106,19 @@
     <value>Быстрая цена</value>
   </data>
   <data name="PcPresetBase" xml:space="preserve">
-    <value>Базовый предмет</value>
+    <value>База для крафта</value>
+  </data>
+  <data name="PcCraftedLabel" xml:space="preserve">
+    <value>Крафт</value>
+  </data>
+  <data name="PcCrafted" xml:space="preserve">
+    <value>Крафтовых модификаторов: {0}</value>
+  </data>
+  <data name="PcBounds" xml:space="preserve">
+    <value>мин / макс</value>
   </data>
   <data name="PcSearch" xml:space="preserve">
-    <value>Поиск</value>
+    <value>ПОИСК</value>
   </data>
   <data name="PcTradeSite" xml:space="preserve">
     <value>Торговый сайт</value>
@@ -118,7 +127,7 @@
     <value>Ищу…</value>
   </data>
   <data name="PcResults" xml:space="preserve">
-    <value>Результатов: {0} из {1} · pathofexile.com/trade</value>
+    <value>{0}/{1} · Результаты с pathofexile.com/trade2</value>
   </data>
   <data name="PcNoListings" xml:space="preserve">
     <value>Нет результатов</value>
@@ -226,16 +235,16 @@
     <value>Диапазон: {0}–{1} {2}</value>
   </data>
   <data name="PcEstimateReliability" xml:space="preserve">
-    <value>Надёжность: {0}</value>
+    <value>Достоверность: {0}</value>
   </data>
   <data name="PcReliabilityHigh" xml:space="preserve">
-    <value>высокая</value>
+    <value>Высокая</value>
   </data>
   <data name="PcReliabilityMedium" xml:space="preserve">
-    <value>средняя</value>
+    <value>Умеренная</value>
   </data>
   <data name="PcReliabilityLow" xml:space="preserve">
-    <value>низкая</value>
+    <value>Низкая</value>
   </data>
   <data name="PcRaises" xml:space="preserve">
     <value>Повышают оценку</value>

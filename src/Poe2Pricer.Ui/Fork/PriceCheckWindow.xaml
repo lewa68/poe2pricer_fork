@@ -1,13 +1,14 @@
 <!-- The price check window of the fork (FORK.md), made up like the trade overlays' evaluate
-     windows are: one narrow near-black column in the game's own darks, the name on the blue
-     game plate, the numbers of the card, the implicit lines under them, the mods as one
-     compact table (tier, line, weight) with the bounds folded into the row, the estimate on
-     its own card and the one wide search button. The view of PriceCheckModel. -->
+     windows are: one narrow near-black column in the game's own darks. The name on the blue
+     plate, the card, the head's own numbers as clickable filter rows, the implicits as the
+     blue lines, the affixes and the totals as one table of tier, line and the line's bounds,
+     the estimate on its own card, the results under the wide search button. The view of
+     PriceCheckModel. -->
 <Window x:Class="Poe2Pricer.Ui.Fork.PriceCheckWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fork="clr-namespace:Poe2Pricer.Ui.Fork"
-        Title="{fork:ForkText PcTitle}" Width="412" MinHeight="200" MaxHeight="780" SizeToContent="Height"
+        Title="{fork:ForkText PcTitle}" Width="440" MinHeight="200" MaxHeight="860" SizeToContent="Height"
         WindowStartupLocation="Manual" ResizeMode="CanResize"
         ShowInTaskbar="False" ShowActivated="False"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
@@ -25,14 +26,13 @@
         <ResourceDictionary Source="/Poe2Pricer.Ui;component/Themes/Theme.xaml"/>
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-      <!-- The game's own darks: the near-black of the window, the panels one tone lighter,
-           the bronze lines, the gold, the muted, the green, the blue of a taken line, the
-           tiers. -->
+      <!-- The game's own darks. -->
       <SolidColorBrush x:Key="DarkBack" Color="#F50C0A09"/>
-      <SolidColorBrush x:Key="DarkPanel" Color="#171412"/>
+      <SolidColorBrush x:Key="DarkPanel" Color="#14110F"/>
       <SolidColorBrush x:Key="LineSoft" Color="#2A2420"/>
       <SolidColorBrush x:Key="DarkLine" Color="#3A2F22"/>
-      <SolidColorBrush x:Key="Gold" Color="#C9A24B"/>
+      <SolidColorBrush x:Key="Gold" Color="#8A7448"/>
+      <SolidColorBrush x:Key="GoldBright" Color="#C9A24B"/>
       <SolidColorBrush x:Key="DarkMuted" Color="#8A8A8A"/>
       <SolidColorBrush x:Key="Caption" Color="#5F6F8A"/>
       <SolidColorBrush x:Key="ChipText" Color="#C8C8E8"/>
@@ -40,7 +40,9 @@
       <SolidColorBrush x:Key="IdleText" Color="#9A9AA6"/>
       <SolidColorBrush x:Key="SelText" Color="#88AFFF"/>
       <SolidColorBrush x:Key="Good" Color="#7CC06A"/>
-      <SolidColorBrush x:Key="TierPrefix" Color="#E0654F"/>
+      <SolidColorBrush x:Key="Danger" Color="#C0392B"/>
+      <SolidColorBrush x:Key="TierPrefixBright" Color="#E0654F"/>
+      <SolidColorBrush x:Key="TierPrefix" Color="#B06A4A"/>
       <SolidColorBrush x:Key="TierSuffix" Color="#7A9BC4"/>
       <LinearGradientBrush x:Key="PlateFrame" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#3D6CB5" Offset="0"/>
@@ -59,12 +61,132 @@
           </Setter.Value>
         </Setter>
       </Style>
-      <Style x:Key="MiniInput" TargetType="TextBox" BasedOn="{StaticResource Input}">
+      <!-- The line's bound field: dark, centred, no turquoise anywhere. -->
+      <Style x:Key="BoundInput" TargetType="TextBox" BasedOn="{StaticResource Input}">
+        <Setter Property="Background" Value="#161412"/>
+        <Setter Property="BorderBrush" Value="#3A3530"/>
+        <Setter Property="Foreground" Value="#E8E8E8"/>
+        <Setter Property="CaretBrush" Value="#E8E8E8"/>
         <Setter Property="Height" Value="22"/>
         <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="FontSize" Value="11"/>
-        <Setter Property="Padding" Value="3,1,3,1"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Padding" Value="4,1,4,1"/>
+        <Style.Triggers>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Opacity" Value="0.35"/>
+          </Trigger>
+        </Style.Triggers>
       </Style>
+      <!-- One filter row: the tier, the line on its plate, and the line's bounds standing
+           in their columns. A click on the tier or the line ticks it; the fields are out of
+           the click. -->
+      <DataTemplate x:Key="FilterRow" DataType="{x:Type fork:PriceCheckRow}">
+        <StackPanel>
+          <Grid MinHeight="26" Margin="0,3" Background="Transparent">
+            <Grid.Style>
+              <Style TargetType="Grid">
+                <Setter Property="Opacity" Value="0.6"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Selected}" Value="True">
+                    <Setter Property="Opacity" Value="1"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="44"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="52"/>
+              <ColumnDefinition Width="52"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent" Cursor="Hand">
+              <StackPanel.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+              </StackPanel.InputBindings>
+              <TextBlock Text="{Binding TierLabel, Mode=OneWay, FallbackValue=''}" FontSize="11" FontWeight="SemiBold"
+                         Foreground="{Binding TierBrush, Mode=OneWay, FallbackValue={StaticResource DarkMuted}}"/>
+            </StackPanel>
+            <Border Grid.Column="1" CornerRadius="2" HorizontalAlignment="Center" Padding="8,1" Cursor="Hand" Background="Transparent"
+                    ToolTip="{Binding NotSearchable}">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Background" Value="Transparent"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Selected}" Value="True">
+                      <Setter Property="Background" Value="{StaticResource ChipPlate}"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <Border.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+              </Border.InputBindings>
+              <TextBlock Text="{Binding Text}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"/>
+            </Border>
+            <TextBox Grid.Column="2" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
+                     Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+            <TextBox Grid.Column="3" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
+                     Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          </Grid>
+          <!-- The wrong row says so on its fields. -->
+          <Grid Visibility="{Binding Invalid, Converter={StaticResource BoolToVis}}" Margin="0,0,0,3">
+            <TextBlock Text="{fork:ForkText PcInvalid}" FontSize="10" Foreground="{StaticResource Danger}" TextAlignment="Right" Margin="0,0,110,0"/>
+          </Grid>
+        </StackPanel>
+      </DataTemplate>
+      <!-- The total's row: the sigma before the line, its tier column left blank. -->
+      <DataTemplate x:Key="TotalRow" DataType="{x:Type fork:PriceCheckRow}">
+        <StackPanel>
+          <Grid MinHeight="26" Margin="0,3" Background="Transparent">
+            <Grid.Style>
+              <Style TargetType="Grid">
+                <Setter Property="Opacity" Value="0.6"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Selected}" Value="True">
+                    <Setter Property="Opacity" Value="1"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="44"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="52"/>
+              <ColumnDefinition Width="52"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent" Cursor="Hand">
+              <StackPanel.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+              </StackPanel.InputBindings>
+              <TextBlock Text="Σ" FontSize="11" Foreground="{StaticResource Gold}"/>
+            </StackPanel>
+            <Border Grid.Column="1" CornerRadius="2" HorizontalAlignment="Center" Padding="8,1" Cursor="Hand" Background="Transparent"
+                    ToolTip="{fork:ForkText PcTotalTip}">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Background" Value="Transparent"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Selected}" Value="True">
+                      <Setter Property="Background" Value="{StaticResource ChipPlate}"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <Border.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+              </Border.InputBindings>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Σ " FontSize="11" Foreground="{StaticResource Gold}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Text}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"/>
+              </StackPanel>
+            </Border>
+            <TextBox Grid.Column="2" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
+                     Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+            <TextBox Grid.Column="3" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
+                     Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          </Grid>
+        </StackPanel>
+      </DataTemplate>
     </ResourceDictionary>
   </Window.Resources>
 
@@ -74,12 +196,16 @@
       <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.55"/>
     </Border.Effect>
     <StackPanel>
-      <!-- The head: the little icon and what this window is and in which league; the gear
-           opens the pickers, the cross closes (Esc does too). The head is where the window
-           is dragged by. -->
+      <!-- The head: the little icon and what this window is and in which league; the trade
+           site's page, the pickers behind the gear, and the cross (Esc does too). The head
+           is where the window is dragged by. -->
       <DockPanel LastChildFill="True" MouseLeftButtonDown="Drag" Height="28">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <ToggleButton x:Name="Gear" ClickMode="Press" Focusable="False" Width="26" Height="24" Margin="6,0,0,0"
+          <Button Command="{Binding TradeSiteCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" VerticalAlignment="Center" Margin="6,0,0,0"
+                  ToolTip="{fork:ForkText PcTradeSite}">
+            <TextBlock x:Name="TradeIcon" Text="⇗" FontSize="13" Foreground="{StaticResource DarkMuted}"/>
+          </Button>
+          <ToggleButton x:Name="Gear" ClickMode="Press" Focusable="False" Width="26" Height="24" Margin="8,0,0,0"
                         ToolTip="{fork:ForkText PcPickers}">
             <ToggleButton.Template>
               <ControlTemplate TargetType="ToggleButton">
@@ -88,20 +214,20 @@
                 </Border>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="G" Property="Foreground" Value="{StaticResource Gold}"/>
+                    <Setter TargetName="G" Property="Foreground" Value="{StaticResource GoldBright}"/>
                   </Trigger>
                   <Trigger Property="IsChecked" Value="True">
-                    <Setter TargetName="G" Property="Foreground" Value="{StaticResource Gold}"/>
+                    <Setter TargetName="G" Property="Foreground" Value="{StaticResource GoldBright}"/>
                   </Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate>
             </ToggleButton.Template>
           </ToggleButton>
-          <Button Style="{StaticResource RowDelete}" Width="26" Height="24" Margin="6,0,0,0"
+          <Button Style="{StaticResource RowDelete}" Width="26" Height="24" Margin="8,0,0,0"
                   ToolTip="{fork:ForkText PcClose}" Command="{Binding CloseCommand}"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="◆" FontSize="11" Foreground="{StaticResource Gold}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <TextBlock Text="◆" FontSize="11" Foreground="{StaticResource GoldBright}" VerticalAlignment="Center" Margin="0,0,7,0"/>
           <TextBlock Text="{Binding HeaderTitle, Mode=OneWay}" Foreground="{StaticResource DarkMuted}" FontSize="12"
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
@@ -109,9 +235,8 @@
       <Popup IsOpen="{Binding IsChecked, ElementName=Gear, Mode=TwoWay}" StaysOpen="False" PlacementTarget="{Binding ElementName=Gear}"
              Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade">
         <!-- The pickers of the search, out of the way: the rarity, the prices' currency, the
-             listings' state, how long ago they went up, and the tolerance they are taken by.
-             The exact base-type preset stands here too, next to them. -->
-        <Border Background="#171412" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" CornerRadius="3" Padding="12,10" MinWidth="230">
+             listings' state, how long ago they went up. -->
+        <Border Background="{StaticResource DarkPanel}" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" CornerRadius="3" Padding="12,10" MinWidth="230">
           <StackPanel>
             <TextBlock Text="{fork:ForkText PcRarityAny}" Foreground="{StaticResource DarkMuted}" FontSize="11"/>
             <ComboBox ItemsSource="{Binding RarityChoices}" SelectedItem="{Binding RarityChoice}" Margin="0,2,0,8">
@@ -138,23 +263,13 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
             <TextBlock Text="{fork:ForkText PcListedAny}" Foreground="{StaticResource DarkMuted}" FontSize="11"/>
-            <ComboBox ItemsSource="{Binding ListedChoices}" SelectedItem="{Binding ListedChoice}" Margin="0,2,0,8">
+            <ComboBox ItemsSource="{Binding ListedChoices}" SelectedItem="{Binding ListedChoice}" Margin="0,2,0,0">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding Name}"/>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <DockPanel Margin="0,2,0,6" LastChildFill="True">
-              <TextBox DockPanel.Dock="Right" Width="44" Style="{StaticResource MiniInput}" Text="{Binding Range, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="{fork:ForkText TipSearchRange}"/>
-              <TextBlock Text="{fork:ForkText SearchRange}" Foreground="{StaticResource DarkMuted}" FontSize="11" VerticalAlignment="Center"/>
-            </DockPanel>
-            <Button Command="{Binding BaseCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" HorizontalAlignment="Left">
-              <TextBlock FontSize="11">
-                <Run Text="◇ " Foreground="{StaticResource DarkMuted}"/><Run Text="{fork:ForkText PcPresetBase}" Foreground="#B9B9C6"/>
-              </TextBlock>
-            </Button>
           </StackPanel>
         </Border>
       </Popup>
@@ -166,132 +281,131 @@
                    Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </Border>
 
-      <!-- The card: the rarity, the levels, the sockets, the numbers, the damage in a second,
-           the skills the item grants - one line under another, centred. -->
+      <!-- The card: only what has no filter of its own - the rarity, the levels, the
+           quality, the sockets - and the blue pills of the granted skills and the crafted
+           count. -->
       <ItemsControl ItemsSource="{Binding CardLines}" Focusable="False" Margin="0,8,0,0" HorizontalAlignment="Center">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="6,2">
-              <TextBlock Text="{Binding Label}" Foreground="{StaticResource DarkMuted}" FontSize="11" VerticalAlignment="Center"/>
-              <TextBlock Text=": " FontSize="11" Foreground="{StaticResource DarkMuted}" VerticalAlignment="Center"/>
-              <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="12" Foreground="{Binding ValueBrush, Mode=OneWay, FallbackValue=#FFFFFF}"
-                         VerticalAlignment="Center"/>
-            </StackPanel>
+            <Grid HorizontalAlignment="Center">
+              <!-- The plain line: "Label: value". -->
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="6,2">
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Pill}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{Binding Label}" Foreground="{StaticResource DarkMuted}" FontSize="11" VerticalAlignment="Center"/>
+                <TextBlock Text=": " FontSize="11" Foreground="{StaticResource DarkMuted}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="12" Foreground="{Binding ValueBrush, Mode=OneWay, FallbackValue=White}"
+                           VerticalAlignment="Center"/>
+              </StackPanel>
+              <!-- The blue pill: a granted skill, the crafted count. -->
+              <Border BorderBrush="{StaticResource SelText}" BorderThickness="1" CornerRadius="2" Padding="8,2" Margin="2,2"
+                      Background="#101B2E" HorizontalAlignment="Center">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Pill}" Value="True">
+                        <Setter Property="Visibility" Value="Visible"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Label}" Foreground="{StaticResource SelText}" FontSize="11" VerticalAlignment="Center"/>
+                  <TextBlock Text=": " FontSize="11" Foreground="{StaticResource SelText}" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="12" Foreground="{Binding ValueBrush, Mode=OneWay, FallbackValue=White}"
+                             VerticalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+            </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- The item's own implicits, as the game's blue lines under the numbers. -->
-      <ItemsControl ItemsSource="{Binding ImplicitLines}" Focusable="False" HorizontalAlignment="Center" Margin="0,4,0,0">
-        <ItemsControl.Style>
-          <Style TargetType="ItemsControl">
-            <Style.Triggers>
-              <Trigger Property="HasItems" Value="False">
-                <Setter Property="Visibility" Value="Collapsed"/>
-              </Trigger>
-            </Style.Triggers>
-          </Style>
-        </ItemsControl.Style>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <TextBlock Text="{Binding}" Foreground="#88AFFF" FontSize="11" TextAlignment="Center" Margin="6,1" TextWrapping="Wrap"/>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+      <!-- The head's own numbers and the implicits as the clickable filter rows, on the same
+           grid as the affixes: the tier column stands empty (the tier letter of an implicit
+           is I, of an enchant E, of a rune R). -->
+      <ItemsControl ItemsSource="{Binding HeadRows}" Focusable="False" ItemTemplate="{StaticResource FilterRow}" Margin="0,6,0,0"/>
       <Border Height="1" Background="{StaticResource LineSoft}" Margin="0,8,0,0"/>
 
-      <!-- The mods, one table: the tier left (the prefixes red-orange, the suffixes
-           grey-blue), the line centred - a click on it ticks or unticks the line - the
-           weight right, and the pencil that unfolds the line's own bounds. The rows read top
-           down as the game shows them: the base numbers, the implicits, the prefixes, the
-           suffixes, the totals. -->
-      <Grid Margin="0,6,0,0">
+      <!-- The affixes: the tiers left (the prefixes red-orange, the suffixes grey-blue), the
+           lines centred on their plates, the bounds standing in their columns. -->
+      <Grid Margin="0,4,0,0">
         <TextBlock Text="{fork:ForkText PcTiering}" FontSize="10" Foreground="{StaticResource Caption}"/>
-        <TextBlock Text="{fork:ForkText PcScoring}" FontSize="10" Foreground="{StaticResource Caption}" HorizontalAlignment="Right"/>
+        <TextBlock Text="{fork:ForkText PcBounds}" FontSize="10" Foreground="{StaticResource Caption}" HorizontalAlignment="Right" Margin="0,0,52,0"/>
       </Grid>
-      <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" MaxHeight="240" Margin="0,2,0,0" Focusable="False">
-        <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <StackPanel>
-                <Grid Height="26" Background="Transparent">
-                  <Grid.Style>
-                    <Style TargetType="Grid">
-                      <Setter Property="Opacity" Value="0.6"/>
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding Selected}" Value="True">
-                          <Setter Property="Opacity" Value="1"/>
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </Grid.Style>
-                  <Grid.InputBindings>
-                    <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
-                  </Grid.InputBindings>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="34"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="46"/>
-                    <ColumnDefinition Width="20"/>
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Grid.Column="0" Text="{Binding TierLabel}" Foreground="{Binding TierBrush, Mode=OneWay, FallbackValue={StaticResource DarkMuted}}"
-                             FontSize="11" VerticalAlignment="Center"/>
-                  <Border Grid.Column="1" CornerRadius="2" HorizontalAlignment="Center" Padding="6,2" ToolTip="{Binding NotSearchable}">
-                    <Border.Style>
-                      <Style TargetType="Border">
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding Selected}" Value="True">
-                            <Setter Property="Background" Value="{StaticResource ChipPlate}"/>
-                          </DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </Border.Style>
-                    <TextBlock Text="{Binding Text}" FontSize="12" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                               Foreground="{StaticResource ChipText}" MinWidth="200"/>
-                  </Border>
-                  <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="12" Foreground="#D8D8E0"
-                             TextAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                  <Button Grid.Column="3" Command="{Binding DataContext.ToggleBoundsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                          CommandParameter="{Binding}" Style="{StaticResource LinkButton}" Cursor="Hand" Margin="4,0,0,0"
-                          ToolTip="{Binding Text}">
-                    <TextBlock Text="✎" FontSize="11" Foreground="{StaticResource DarkMuted}"/>
-                  </Button>
-                </Grid>
-                <!-- The line's bounds, folded away until the pencil is clicked. -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,24,3"
-                            Visibility="{Binding BoundsOpen, Converter={StaticResource BoolToVis}}">
-                  <TextBox Width="56" Style="{StaticResource MiniInput}" Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}"
-                           IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}" Margin="0,0,4,0"/>
-                  <TextBox Width="56" Style="{StaticResource MiniInput}" Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}"
-                           IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
-                </StackPanel>
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
+      <ItemsControl ItemsSource="{Binding ModRows}" Focusable="False" ItemTemplate="{StaticResource FilterRow}" Margin="0,2,0,0"/>
+      <TextBlock Text="{Binding CraftedText, Mode=OneWay}" FontSize="11" Foreground="{StaticResource DarkMuted}" TextAlignment="Center" Margin="0,3,0,0"
+                 Visibility="{Binding HasCrafted, Converter={StaticResource BoolToVis}}"/>
+
+      <!-- The totals, their own group: the sigma before the line, the components the totals
+           are made of stand nowhere else (the rules take them away). -->
+      <Border Height="1" Background="{StaticResource LineSoft}" Margin="0,6,0,0">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding TotalRows.Count}" Value="0">
+                <Setter Property="Visibility" Value="Collapsed"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+      </Border>
+      <ItemsControl ItemsSource="{Binding TotalRows}" Focusable="False" ItemTemplate="{StaticResource TotalRow}" Margin="0,2,0,0"/>
 
       <!-- The hidden lines as one link, and the one badge that says the item can be changed. -->
       <Button Command="{Binding HiddenCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" HorizontalAlignment="Center" Margin="0,4,0,0">
         <TextBlock x:Name="HiddenLink" FontSize="12" TextAlignment="Center">
           <Run Text="⌄ " Foreground="{StaticResource DarkMuted}"/><Run Text="{Binding HiddenToggleText, Mode=OneWay}" Foreground="#B9B9C6"/>
         </TextBlock>
-        <Button.Triggers>
-          <EventTrigger RoutedEvent="MouseEnter"/>
-        </Button.Triggers>
       </Button>
       <Border BorderBrush="#4A6A9C" BorderThickness="1" CornerRadius="2" Padding="8,2" HorizontalAlignment="Center" Margin="0,4,0,0">
         <TextBlock Text="{Binding ModifiableText}" Foreground="#88AFFF" FontSize="11"/>
       </Border>
 
-      <!-- The search's mode as the two thin toggles, then the estimate on its own card: the
-           middle price of the currency most of the priced listings are in, one small line
-           with the spread and the reliability - the tiers' say lives in the tooltip (our own
-           reckoning, FORK.md). -->
+      <!-- The search's mode as the three thin toggles: the craft base, the quick price and
+           the broad one. -->
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+        <Button Command="{Binding BaseCommand}" Style="{StaticResource LinkButton}" Cursor="Hand">
+          <StackPanel Orientation="Horizontal" Margin="5,0">
+            <TextBlock FontSize="12" Margin="0,0,5,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="◇"/>
+                  <Setter Property="Foreground" Value="{StaticResource DarkMuted}"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding SelectedMode}" Value="base">
+                      <Setter Property="Text" Value="◆"/>
+                      <Setter Property="Foreground" Value="{StaticResource GoldBright}"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Text="{fork:ForkText PcPresetBase}" FontSize="12">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Foreground" Value="{StaticResource DarkMuted}"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding SelectedMode}" Value="base">
+                      <Setter Property="Foreground" Value="#DDDDE8"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </StackPanel>
+        </Button>
         <Button Command="{Binding PseudoCommand}" Style="{StaticResource LinkButton}" Cursor="Hand">
-          <StackPanel Orientation="Horizontal" Margin="6,0">
+          <StackPanel Orientation="Horizontal" Margin="5,0">
             <TextBlock FontSize="12" Margin="0,0,5,0">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -300,7 +414,7 @@
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding SelectedMode}" Value="quick">
                       <Setter Property="Text" Value="◆"/>
-                      <Setter Property="Foreground" Value="{StaticResource Gold}"/>
+                      <Setter Property="Foreground" Value="{StaticResource GoldBright}"/>
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -321,7 +435,7 @@
           </StackPanel>
         </Button>
         <Button Command="{Binding BroadCommand}" Style="{StaticResource LinkButton}" Cursor="Hand">
-          <StackPanel Orientation="Horizontal" Margin="6,0">
+          <StackPanel Orientation="Horizontal" Margin="5,0">
             <TextBlock FontSize="12" Margin="0,0,5,0">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -330,7 +444,7 @@
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding SelectedMode}" Value="broad">
                       <Setter Property="Text" Value="◆"/>
-                      <Setter Property="Foreground" Value="{StaticResource Gold}"/>
+                      <Setter Property="Foreground" Value="{StaticResource GoldBright}"/>
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -351,6 +465,10 @@
           </StackPanel>
         </Button>
       </StackPanel>
+
+      <!-- The estimate on its own card: the middle price of the currency most of the priced
+           listings are in, one small line with the spread and the confidence - the tiers'
+           say lives in the tooltip (our own reckoning, FORK.md). -->
       <Border Background="{StaticResource DarkPanel}" BorderBrush="{StaticResource LineSoft}" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,8,0,0"
               ToolTipService.InitialShowDelay="200">
         <Border.ToolTip>
@@ -383,10 +501,22 @@
           <TextBlock Text="{fork:ForkText PcEstimated}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Center"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0"
                       Visibility="{Binding HasEstimate, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding EstimatePrice, Mode=OneWay}" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Good}"/>
+            <TextBlock Text="{Binding EstimatePrice, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF"/>
             <TextBlock Text="{Binding EstimateCurrency, Mode=OneWay}" Margin="8,0,0,0" VerticalAlignment="Bottom" Foreground="{StaticResource DarkMuted}" FontSize="11"/>
           </StackPanel>
-          <TextBlock Text="{fork:ForkText PcEstimateNone}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Center" Margin="0,2,0,0">
+          <TextBlock Text="—" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" TextAlignment="Center" Margin="0,2,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasEstimate}" Value="False">
+                    <Setter Property="Visibility" Value="Visible"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <TextBlock Text="{fork:ForkText PcEstimateNone}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Center" Margin="0,1,0,0">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Setter Property="Visibility" Value="Visible"/>
@@ -400,7 +530,7 @@
           </TextBlock>
           <TextBlock HorizontalAlignment="Center" Margin="0,2,0,0" FontSize="11"
                      Visibility="{Binding HasEstimate, Converter={StaticResource BoolToVis}}">
-            <Run Text="{Binding EstimateRange, Mode=OneWay}" Foreground="{StaticResource DarkMuted}"/><Run Text="   "/><Run Text="{Binding EstimateReliability, Mode=OneWay}" Foreground="{StaticResource Good}"/>
+            <Run Text="{Binding EstimateRange, Mode=OneWay}" Foreground="{StaticResource DarkMuted}"/><Run Text="   " /><Run Text="{Binding EstimateReliability, Mode=OneWay}" Foreground="{Binding EstimateReliabilityBrush, Mode=OneWay}"/>
           </TextBlock>
           <Button Command="{Binding SuggestCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" HorizontalAlignment="Center" Margin="0,3,0,0">
             <TextBlock x:Name="SuggestLink" Text="{fork:ForkText PcApplySuggested}" FontSize="11" Foreground="#B9B9C6" TextAlignment="Center"/>
@@ -408,53 +538,92 @@
         </StackPanel>
       </Border>
 
-      <!-- What came of the search: the count and the site with the trade site's page by it. -->
-      <DockPanel Margin="0,8,0,0" LastChildFill="True">
-        <Button DockPanel.Dock="Right" Command="{Binding TradeSiteCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" HorizontalAlignment="Right">
-          <TextBlock x:Name="TradeLink" Text="{fork:ForkText PcTradeSite}" FontSize="11" Foreground="{StaticResource DarkMuted}"/>
-        </Button>
-        <TextBlock Text="{Binding Status}" Foreground="{StaticResource DarkMuted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-      </DockPanel>
-
-      <!-- The one wide accent search button, in the game's gold frame. -->
-      <Button Command="{Binding SearchCommand}" Cursor="Hand" Margin="0,6,0,0">
+      <!-- The one wide accent search button, in the game's gold frame; it stands down while
+           any row's numbers are wrong. -->
+      <Button Command="{Binding SearchCommand}" Cursor="Hand" Margin="0,8,0,0" IsEnabled="{Binding CanSearch}"
+              Content="{fork:ForkText PcSearch}">
         <Button.Template>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="B" Background="#14100A" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" Padding="0,8">
-              <TextBlock Text="{fork:ForkText PcSearch}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" TextAlignment="Center"/>
+            <Border x:Name="B" Background="#14100A" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" Padding="0,9">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock Text="◆ " FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource GoldBright}" VerticalAlignment="Center"/>
+                <ContentPresenter VerticalAlignment="Center" TextBlock.FontSize="13" TextBlock.FontWeight="SemiBold"
+                                  TextBlock.Foreground="{StaticResource GoldBright}" TextBlock.TextAlignment="Center"/>
+                <TextBlock Text=" ◆" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource GoldBright}" VerticalAlignment="Center"/>
+              </StackPanel>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="B" Property="Background" Value="#1E1912"/>
-                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Gold}"/>
+                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource GoldBright}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="B" Property="Background" Value="#241F14"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="B" Property="Opacity" Value="0.5"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Button.Template>
       </Button>
 
-      <!-- The listings as a table: the envelope says the row whispers to its seller (a double
-           click does too). -->
-      <Grid Margin="0,8,0,2">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="18"/>
-          <ColumnDefinition Width="84"/>
-          <ColumnDefinition Width="32"/>
-          <ColumnDefinition Width="32"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="52"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock Grid.Column="1" Text="{fork:ForkText PcColumnPrice}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10"/>
-        <TextBlock Grid.Column="2" Text="{fork:ForkText PcColumnIlvl}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
-        <TextBlock Grid.Column="3" Text="{fork:ForkText PcColumnQuality}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
-        <TextBlock Grid.Column="4" Text="{fork:ForkText PcColumnAccount}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" Margin="0,0,8,0"/>
-        <TextBlock Grid.Column="5" Text="{fork:ForkText PcColumnListed}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
-      </Grid>
-      <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" MaxHeight="200" Focusable="False">
-        <ItemsControl ItemsSource="{Binding Listings}" Focusable="False">
+      <!-- The results, only after a search: the count as the link to the same search on the
+           site, the refresh, the pickers, and the listings. -->
+      <StackPanel Margin="0,8,0,0" Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}">
+        <DockPanel LastChildFill="True">
+          <Button DockPanel.Dock="Right" Command="{Binding SearchCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" Margin="8,0,0,0"
+                  ToolTip="{fork:ForkText PcSearch}">
+            <TextBlock Text="⟳" FontSize="13" Foreground="{StaticResource DarkMuted}"/>
+          </Button>
+          <Button Command="{Binding TradeSiteCommand}" Style="{StaticResource LinkButton}" Cursor="Hand" HorizontalAlignment="Left">
+            <TextBlock x:Name="ResultsLink" Text="{Binding Status, Mode=OneWay}" FontSize="11" Foreground="{StaticResource DarkMuted}" TextTrimming="CharacterEllipsis"/>
+          </Button>
+        </DockPanel>
+        <Grid Margin="0,6,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <ComboBox Grid.Column="0" ItemsSource="{Binding CurrencyChoices}" SelectedItem="{Binding CurrencyChoice}" Margin="0,0,4,0">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding StatusChoices}" SelectedItem="{Binding StatusChoice}" Margin="4,0">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <ComboBox Grid.Column="2" ItemsSource="{Binding ListedChoices}" SelectedItem="{Binding ListedChoice}" Margin="4,0,0,0">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+        <Grid Margin="0,8,0,2" Visibility="{Binding HasListings, Converter={StaticResource BoolToVis}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="18"/>
+            <ColumnDefinition Width="84"/>
+            <ColumnDefinition Width="32"/>
+            <ColumnDefinition Width="32"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="52"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="1" Text="{fork:ForkText PcColumnPrice}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10"/>
+          <TextBlock Grid.Column="2" Text="{fork:ForkText PcColumnIlvl}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
+          <TextBlock Grid.Column="3" Text="{fork:ForkText PcColumnQuality}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
+          <TextBlock Grid.Column="4" Text="{fork:ForkText PcColumnAccount}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" Margin="0,0,8,0"/>
+          <TextBlock Grid.Column="5" Text="{fork:ForkText PcColumnListed}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Listings}" Focusable="False" Visibility="{Binding HasListings, Converter={StaticResource BoolToVis}}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Border Padding="2,2" CornerRadius="2" Margin="0,1" Cursor="{Binding Hand}" ToolTip="{Binding Tip}">
@@ -484,7 +653,7 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" Text="✉" Foreground="{StaticResource DarkMuted}" FontSize="11"
                              Visibility="{Binding CanWhisper, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Price}" Foreground="{StaticResource Gold}" FontSize="11" FontWeight="SemiBold"
+                  <TextBlock Grid.Column="1" Text="{Binding Price}" Foreground="{StaticResource GoldBright}" FontSize="11" FontWeight="SemiBold"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Grid.Column="2" Text="{Binding Ilvl}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
                   <TextBlock Grid.Column="3" Text="{Binding Quality}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
@@ -496,7 +665,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </ScrollViewer>
+      </StackPanel>
     </StackPanel>
   </Border>
 </Window>

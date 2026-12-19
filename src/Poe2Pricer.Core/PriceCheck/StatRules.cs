@@ -129,8 +129,8 @@ public static class StatRules
         "weapon.twosword", "weapon.oneaxe", "weapon.twoaxe",
     ];
 
-    // The mods whose values the computed properties stand for, so their own lines go away. The
-    // spirit is not among them: no spirit row is computed, so its mods stay as their own lines.
+    // The computed values of the properties stand for these mods no more: the lines stay in
+    // the list next to the DPS row - the buyer ticks what he wants (FORK.md).
     private static readonly string[] WeaponStats =
     [
         "Adds # to # Physical Damage",
@@ -400,12 +400,6 @@ public static class StatRules
         // The computed values of the properties take the mods they stand for away, as the
         // donor's filterItemProp does.
         var category = CategoryOf(item.ItemClass);
-        if (category is not null && WeaponCategories.Contains(category))
-            foreach (var text in WeaponStats)
-                consumed.Add(StatMatcher.Key(text));
-        if (category is not null && ArmourCategories.Contains(category))
-            foreach (var text in ArmourStats)
-                consumed.Add(StatMatcher.Key(text));
 
         return rows;
     }
@@ -447,6 +441,9 @@ public static class StatRules
             return null;
         var ids = Ids(mod, types, stats);
         var value = mod.Values.Count > 0 ? mod.Values[0] : double.NaN;
+        // "Adds X to Y ..." is asked for by its middle: one min field, the average of the two.
+        if (mod.Values.Count >= 2 && mod.Text.StartsWith("Adds", StringComparison.Ordinal))
+            value = (mod.Values[0] + mod.Values[1]) / 2;
         var selected = type == "explicit"
             ? mod.Tier is int tier && tier <= 2
             : preset == Preset.BaseItem;

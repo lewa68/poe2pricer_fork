@@ -114,6 +114,10 @@ internal static class PriceQueryBuild
             {
                 if (Equipment.TryGetValue(row.Ids[0], out var place))
                 {
+                    // With neither bound set the filter is left out: it would ask the site
+                    // for nothing.
+                    if (double.IsNaN(row.Min) && double.IsNaN(row.Max))
+                        continue;
                     if (!double.IsNaN(row.Min))
                         Set(filters, $"equipment_filters.filters.{place}.min", Round(row.Min));
                     if (!double.IsNaN(row.Max))

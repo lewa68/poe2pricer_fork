@@ -99,4 +99,7 @@ public sealed record ClipboardItem
     public bool Corrupted { get; init; }
 
     public bool Unidentified { get; init; }
+
+    // The crafted modifiers the item holds, by their own headers.
+    public int CraftedCount { get; init; }
 }

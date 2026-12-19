@@ -97,6 +97,7 @@ public static partial class ClipboardItemParser
             Sockets = read.Sockets,
             Corrupted = read.Corrupted,
             Unidentified = read.Unidentified,
+            CraftedCount = read.Crafted,
         };
     }
 
@@ -128,6 +129,7 @@ public static partial class ClipboardItemParser
         public int Sockets;
         public bool Corrupted;
         public bool Unidentified;
+        public int Crafted;
     }
 
     // The sections of the text: the lines between the "--------" lines, empty ones dropped.
@@ -164,7 +166,13 @@ public static partial class ClipboardItemParser
             {
                 var head = Header.Match(line);
                 var word = head.Success ? head.Groups["kind"].Value : "explicit";
-                kind = word is "Implicit" ? "implicit" : word is "Enchant" ? "enchant" : "explicit";
+                kind = word switch
+                {
+                    "Implicit" => "implicit",
+                    "Enchant" => "enchant",
+                    "Crafted" => "crafted",
+                    _ => "explicit",
+                };
                 affix = word is "Prefix" or "Suffix" ? word : null;
                 modifier = HeaderName.Match(line).Groups["name"].Value is { Length: > 0 } name ? name : null;
                 tier = int.TryParse(HeaderTier.Match(line).Groups["tier"].Value, out var parsed) ? parsed : null;
@@ -182,7 +190,11 @@ public static partial class ClipboardItemParser
             else if (kind == "enchant")
                 read.Enchants.Add(mod);
             else
+            {
                 read.Explicits.Add(mod);
+                if (kind == "crafted")
+                    read.Crafted++;
+            }
         }
     }
 

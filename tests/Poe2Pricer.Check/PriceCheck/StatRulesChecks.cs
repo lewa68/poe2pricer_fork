@@ -113,11 +113,15 @@ public static class StatRulesChecks
         var crit = That.NotNull(rows.FirstOrDefault(row => row.Text == "Critical Hit Chance: 9.4"));
         That.False(crit.Selected);
 
-        // The damage mods the computed value stands for are gone, the rune's too.
-        That.Null(rows.FirstOrDefault(row => row.Text == "36% increased Physical Damage"), "the rune feeds the damage");
-        That.Null(rows.FirstOrDefault(row => row.Text == "134% increased Physical Damage"));
-        That.Null(rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"));
-        That.Null(rows.FirstOrDefault(row => row.Text == "+4.4% to Critical Hit Chance"));
+        // The damage mods stay in the list next to the DPS row: the buyer ticks what he
+        // wants - the "Adds X to Y" is asked for by its middle.
+        var adds = That.NotNull(rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "the adds line stands");
+        That.True(adds.Selected, "a first-tier line comes selected");
+        That.Equal(40, adds.Min, "the middle of 32 and 59, ten percent under");
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "134% increased Physical Damage"), "the fourth tier stands, untaken");
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "36% increased Physical Damage"), "the rune's line stands too");
+        That.False(rows.First(row => row.Text == "36% increased Physical Damage").Selected, "the rune is not taken by itself");
+        That.NotNull(rows.FirstOrDefault(row => row.Text == "+4.4% to Critical Hit Chance"), "the critical line stands");
 
         var accuracy = That.NotNull(rows.FirstOrDefault(row => row.Text == "+113 to Accuracy Rating"), "what the damage does not stand for stays");
         That.False(accuracy.Selected, "the fourth tier is not the top two");
