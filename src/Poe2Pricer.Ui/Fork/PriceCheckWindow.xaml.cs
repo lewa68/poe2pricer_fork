@@ -87,6 +87,15 @@ public partial class PriceCheckWindow : Window
 
     private void Hidden() => CloseIt();
 
+    // A click into a bound field must not tick the row over (the click bubbles to the row's
+    // own binding) - and a field the user starts typing in takes the row into the search.
+    private void BoundsInput(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: PriceCheckRow row } && row.Searchable && !row.Selected)
+            row.Selected = true;
+    }
+
     // The game's window becomes the owner: the overlay is bound to it - above it alone, gone
     // with it.
     private void Own()
