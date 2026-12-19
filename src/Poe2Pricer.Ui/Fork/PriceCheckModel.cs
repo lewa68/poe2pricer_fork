@@ -38,6 +38,30 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     // The trade site knows the text: the line can go into the search.
     public bool Searchable => Stat.Ids.Count > 0;
 
+    // The tier's colour: the prefixes red-orange, the suffixes blue, the rest muted.
+    public Brush TierBrush
+    {
+        get
+        {
+            if (Stat.TierLabel.StartsWith("P", StringComparison.Ordinal))
+                return prefix;
+            if (Stat.TierLabel.StartsWith("S", StringComparison.Ordinal))
+                return suffix;
+            return muted;
+        }
+    }
+
+    private static readonly Brush prefix = Frozen(0xE0, 0x8A, 0x4F);
+    private static readonly Brush suffix = Frozen(0x6F, 0x9F, 0xE8);
+    private static readonly Brush muted = Frozen(0x8A, 0x8A, 0x96);
+
+    private static Brush Frozen(byte red, byte green, byte blue)
+    {
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(red, green, blue));
+        brush.Freeze();
+        return brush;
+    }
+
     public string? NotSearchable => Searchable ? null : ForkTexts.Get("PcNotSearchable");
 
     public bool Selected
@@ -225,6 +249,9 @@ public sealed class PriceCheckModel : ObservableObject
     public string HeaderTitle => ForkTexts.Get("PcHeader", League() is { Length: > 0 } league ? league : "—");
 
     public string Title => Item.Rarity == ItemRarity.Rare && Item.Name is { Length: > 0 } name ? name : Item.BaseType;
+
+    // The name as the plate shows it: in the upper case, as the game's own plates do.
+    public string TitlePlate => Title.ToUpperInvariant();
 
     // The colour of the item's name, as the game paints names by rarity.
     public Brush TitleBrush

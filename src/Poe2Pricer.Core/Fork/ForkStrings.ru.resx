@@ -72,6 +72,9 @@
   <data name="PcHeader" xml:space="preserve">
     <value>poe2pricer · Оценка ({0})</value>
   </data>
+  <data name="PcPickers" xml:space="preserve">
+    <value>Фильтры поиска</value>
+  </data>
   <data name="PcTiering" xml:space="preserve">
     <value>Тиры</value>
   </data>
@@ -100,7 +103,7 @@
     <value>Базовый предмет</value>
   </data>
   <data name="PcSearch" xml:space="preserve">
-    <value>Обновить</value>
+    <value>Поиск</value>
   </data>
   <data name="PcTradeSite" xml:space="preserve">
     <value>Торговый сайт</value>
