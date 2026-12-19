@@ -84,6 +84,39 @@ public static class PriceCheckWindowChecks
         }));
     }
 
+    [Fact]
+    public static void ATotalCanBeToggledOutOfTheSearch()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            PriceQuery? asked = null;
+            var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+            var model = new PriceCheckModel
+            {
+                Item = SampleRing.Make(),
+                Stats = stats,
+                League = () => "Standard",
+                Search = (query, _) =>
+                {
+                    asked = query;
+                    return Task.FromResult(new PriceSearch(1, [], "search-1"));
+                },
+            };
+            model.Open(10);
+            var life = That.NotNull(model.Rows.FirstOrDefault(row => row.Text == "+75 total maximum Life"), "the life total is shown as a chip");
+            That.True(life.Selected, "the total comes pre-selected");
+            model.ToggleCommand.Execute(life);
+            That.False(life.Selected, "a click on the chip unticks the total");
+            model.SearchAsync().GetAwaiter().GetResult();
+            That.NotNull(asked);
+            That.False(asked!.Json.Contains("pseudo_total_life"), "the unticked total is out of the search");
+            model.ToggleCommand.Execute(life);
+            That.True(life.Selected, "a second click ticks it back");
+            model.SearchAsync().GetAwaiter().GetResult();
+            That.True(asked.Json.Contains("pseudo_total_life"), "and back into the search");
+        }));
+    }
+
     private static PriceSearch? asked;
 
     // The model of the sample ring, with a search that answers at once.
