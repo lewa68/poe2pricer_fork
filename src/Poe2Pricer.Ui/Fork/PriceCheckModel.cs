@@ -445,6 +445,8 @@ public sealed class PriceCheckModel : ObservableObject
             lines.Add(new CardLine(ForkTexts.Get("PcCardEvasion"), Shown(evasion)));
         if (Item.EnergyShield is { } shield)
             lines.Add(new CardLine(ForkTexts.Get("PcCardEnergyShield"), Shown(shield)));
+        if (Item.Ward is { } ward)
+            lines.Add(new CardLine(ForkTexts.Get("PcCardWard"), Shown(ward)));
         if (Item.BlockChance is { } block)
             lines.Add(new CardLine(ForkTexts.Get("PcCardBlock"), Shown(block) + "%"));
         if (Item.AttacksPerSecond is { } perSecond)

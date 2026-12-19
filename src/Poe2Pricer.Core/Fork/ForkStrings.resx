@@ -183,6 +183,9 @@
   <data name="PcCardEnergyShield" xml:space="preserve">
     <value>Energy shield</value>
   </data>
+  <data name="PcCardWard" xml:space="preserve">
+    <value>Runic ward</value>
+  </data>
   <data name="PcCardBlock" xml:space="preserve">
     <value>Block</value>
   </data>

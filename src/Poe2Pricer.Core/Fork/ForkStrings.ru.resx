@@ -183,6 +183,9 @@
   <data name="PcCardEnergyShield" xml:space="preserve">
     <value>Энергощит</value>
   </data>
+  <data name="PcCardWard" xml:space="preserve">
+    <value>Рунический барьер</value>
+  </data>
   <data name="PcCardBlock" xml:space="preserve">
     <value>Блок</value>
   </data>

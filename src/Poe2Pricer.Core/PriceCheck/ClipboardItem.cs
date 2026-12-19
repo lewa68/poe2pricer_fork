@@ -72,6 +72,9 @@ public sealed record ClipboardItem
 
     public double? EnergyShield { get; init; }
 
+    // The runic ward, where the base has one.
+    public double? Ward { get; init; }
+
     public double? BlockChance { get; init; }
 
     public double? AttacksPerSecond { get; init; }

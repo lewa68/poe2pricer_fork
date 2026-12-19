@@ -17,6 +17,7 @@ public static class ClipboardItemParserChecks
         That.Equal(9, item.Quality);
         That.Equal(174, item.Armour);
         That.Equal(60, item.EnergyShield);
+        That.Equal(55, item.Ward, "the ward of the base, where it has one");
         That.Equal(81, item.ItemLevel);
         That.Equal(75, item.RequiredLevel);
         That.Equal(67, item.RequiredStrength);

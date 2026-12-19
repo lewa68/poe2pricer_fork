@@ -84,6 +84,7 @@ public static partial class ClipboardItemParser
             Armour = read.Armour,
             Evasion = read.Evasion,
             EnergyShield = read.EnergyShield,
+            Ward = read.Ward,
             BlockChance = read.BlockChance,
             AttacksPerSecond = read.AttacksPerSecond,
             CriticalHitChance = read.CriticalHitChance,
@@ -114,6 +115,7 @@ public static partial class ClipboardItemParser
         public double? Armour;
         public double? Evasion;
         public double? EnergyShield;
+        public double? Ward;
         public double? BlockChance;
         public double? AttacksPerSecond;
         public double? CriticalHitChance;
@@ -248,6 +250,10 @@ public static partial class ClipboardItemParser
                 break;
             case "Energy Shield":
                 read.EnergyShield = Leading(value);
+                break;
+            case "Ward":
+            case "Runic Ward":
+                read.Ward = Leading(value);
                 break;
             case "Block":
             case "Block Chance":

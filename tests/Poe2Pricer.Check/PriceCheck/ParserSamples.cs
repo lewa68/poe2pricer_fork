@@ -13,6 +13,7 @@ internal static class ParserSamples
         Quality: +9% (augmented)
         Armour: 174 (augmented)
         Energy Shield: 60 (augmented)
+        Ward: 55 (augmented)
         --------
         Requires: Level 75, 67 (augmented) Str, 67 (augmented) Int
         --------

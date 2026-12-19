@@ -209,6 +209,8 @@ public static class StatRules
                 yield return Property("item.evasion_rating", "Evasion Rating", evasion, selected: true, range);
             if (item.EnergyShield is { } shield)
                 yield return Property("item.energy_shield", "Energy Shield", shield, selected: true, range);
+            if (item.Ward is { } ward)
+                yield return Property("item.runic_ward", "Runic Ward", ward, selected: true, range);
             if (item.BlockChance is { } block)
                 yield return Property("item.block", "Block", block, selected: false, range);
         }

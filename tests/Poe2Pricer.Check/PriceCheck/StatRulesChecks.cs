@@ -273,6 +273,20 @@ public static class StatRulesChecks
     }
 
     [Fact]
+    public static void AHelmetAsksTheSiteForItsDefences()
+    {
+        var item = SampleRing.Make() with { ItemClass = "Helmets", Armour = 300, Evasion = 200, EnergyShield = 100, Ward = 90 };
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo);
+        That.True(rows.First(row => row.Text == "Armour: 300").Selected, "the armour of the base is a defence the buyer looks at");
+        That.True(rows.First(row => row.Text == "Energy Shield: 100").Selected);
+        var ward = That.NotNull(rows.FirstOrDefault(row => row.Text == "Runic Ward: 90"), "the ward of the base");
+        That.True(ward.Selected, "the ward goes into the search with the rest");
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray());
+        That.True(query.Json.Contains("\"ward\":{\"min\":81}"), "the ward filter with its bound");
+        That.True(query.Json.Contains("\"ar\":{\"min\":270}"), "the armour filter with its bound");
+    }
+
+    [Fact]
     public static void TheLinesCarryTheirTierLabels()
     {
         var baseRows = StatRules.WithPreset(SampleRing.Make(), Site(), 10, Preset.BaseItem);
