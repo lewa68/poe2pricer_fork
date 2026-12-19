@@ -724,7 +724,7 @@
     </StackPanel>
   </Border>
     </ScrollViewer>
-    <Popup x:Name="ListingPopup" AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade" Opened="ListingOpened">
+    <Popup x:Name="ListingPopup" AllowsTransparency="True" StaysOpen="True" PopupAnimation="Fade" Opened="ListingOpened">
       <Border Background="#F50C0A09" BorderBrush="{Binding FrameBrush, Mode=OneWay}" BorderThickness="1" CornerRadius="3" Padding="12,8" MinWidth="240" MaxWidth="420" MouseLeave="FrameLeave">
         <StackPanel>
           <TextBlock Text="{Binding FrameTitle, Mode=OneWay}" FontFamily="Palatino Linotype" FontSize="15" TextAlignment="Center" Foreground="{Binding FrameBrush, Mode=OneWay}"/>
