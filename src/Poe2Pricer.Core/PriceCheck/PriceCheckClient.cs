@@ -33,7 +33,9 @@ public sealed record PriceListing(
     // The item itself, as the fetch gave it: the rarity and the mod lines for the hover frame.
     string Rarity = "",
     IReadOnlyList<string>? Implicits = null,
-    IReadOnlyList<string>? Explicits = null)
+    IReadOnlyList<string>? Explicits = null,
+    IReadOnlyList<string>? Properties = null,
+    IReadOnlyList<string>? Requirements = null)
 {
     public string Price => Amount is { } amount ? amount.ToString("0.##", CultureInfo.CurrentCulture) + " " + Currency : "";
 }
@@ -149,7 +151,29 @@ public sealed class PriceCheckClient : IDisposable
                 DateTime.TryParse(indexed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at : null,
             Rarity: item["rarity"]?.GetValue<string>() ?? "",
             Implicits: Lines(item["implicitMods"] as JsonArray),
-            Explicits: Lines(item["explicitMods"] as JsonArray));
+            Explicits: Lines(item["explicitMods"] as JsonArray),
+            Properties: Named(item["properties"] as JsonArray),
+            Requirements: Named(item["requirements"] as JsonArray, "Requires"));
+    }
+
+    // The named entries of the fetch's item (properties, requirements) as "Name: values"
+    // lines; the requirements go out as one "Requires: Level 51, Dexterity 82" line.
+    private static IReadOnlyList<string> Named(JsonArray? entries, string? prefix = null)
+    {
+        var lines = new List<string>();
+        foreach (var node in entries ?? [])
+        {
+            if (node is not System.Text.Json.Nodes.JsonObject entry)
+                continue;
+            var name = entry["name"]?.GetValue<string>() ?? "";
+            var text = string.Join(", ", (entry["values"] as System.Text.Json.Nodes.JsonArray ?? [])
+                .OfType<System.Text.Json.Nodes.JsonArray>()
+                .Select(pair => (pair as System.Text.Json.Nodes.JsonArray)?[0]?.GetValue<string>() ?? ""));
+            lines.Add(prefix is null ? $"{name}: {text}" : text.Length > 0 ? $"{name} {text}" : name);
+        }
+        if (prefix is not null && lines.Count > 0)
+            lines.Insert(0, prefix + ": " + string.Join(", ", lines));
+        return lines;
     }
 
     // The mod lines of the fetch's item: the trade sends them as plain strings or as objects

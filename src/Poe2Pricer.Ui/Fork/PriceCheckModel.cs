@@ -185,6 +185,10 @@ public sealed class PriceCheckListing(PriceListing listing)
 
     public IReadOnlyList<string> Explicits => listing.Explicits ?? [];
 
+    public IReadOnlyList<string> Properties => listing.Properties ?? [];
+
+    public IReadOnlyList<string> Requirements => listing.Requirements ?? [];
+
     public string FrameTitle => listing.Name is { Length: > 0 } name ? name : What;
 
     public string FrameRarity => listing.Rarity;

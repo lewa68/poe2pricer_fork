@@ -19,7 +19,7 @@ public static class PriceCheckClientChecks
         """;
 
     private const string Fetched = """
-        {"result":[{"id":"l1","item":{"name":"Doom Bolt","typeLine":"Leatherbound Armour","rarity":"Rare","ilvl":81,"properties":[{"name":"Quality","values":[["+20%",1]]}],"implicitMods":["+8% to all Elemental Resistances"],"explicitMods":[{"description":"262% increased [Evasion|Evasion] Rating","domain":"explicit","hash":"stat.explicit.stat_124859000","mods":[]},"+5% to maximum Mana"]},"listing":{"indexed":"2026-12-18T15:26:45Z","price":{"type":"~price","amount":12,"currency":"divine"},"account":{"name":"seller","lastCharacterName":"Char","online":{"status":"online"}},"whisper":"@seller Hi, I would like to buy your Doom Bolt"}},{"id":"l2","item":{"typeLine":"Gold Ring","ilvl":79},"listing":{"price":{"amount":340,"currency":"chaos"},"account":{"name":"other"}}}]}
+        {"result":[{"id":"l1","item":{"name":"Doom Bolt","typeLine":"Leatherbound Armour","rarity":"Rare","ilvl":81,"requirements":[{"name":"Level","values":[["51",0]]},{"name":"Dexterity","values":[["82",0]]}],"properties":[{"name":"Quality","values":[["+20%",1]]}],"implicitMods":["+8% to all Elemental Resistances"],"explicitMods":[{"description":"262% increased [Evasion|Evasion] Rating","domain":"explicit","hash":"stat.explicit.stat_124859000","mods":[]},"+5% to maximum Mana"]},"listing":{"indexed":"2026-12-18T15:26:45Z","price":{"type":"~price","amount":12,"currency":"divine"},"account":{"name":"seller","lastCharacterName":"Char","online":{"status":"online"}},"whisper":"@seller Hi, I would like to buy your Doom Bolt"}},{"id":"l2","item":{"typeLine":"Gold Ring","ilvl":79},"listing":{"price":{"amount":340,"currency":"chaos"},"account":{"name":"other"}}}]}
         """;
 
     [Fact]

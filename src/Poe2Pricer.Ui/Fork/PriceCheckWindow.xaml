@@ -729,6 +729,39 @@
         <StackPanel>
           <TextBlock Text="{Binding FrameTitle, Mode=OneWay}" FontFamily="Palatino Linotype" FontSize="15" TextAlignment="Center" Foreground="{Binding FrameBrush, Mode=OneWay}"/>
           <Border Height="1" Background="#2A2420" Margin="0,4"/>
+          <ItemsControl ItemsSource="{Binding Properties}">
+            <ItemsControl.Style>
+              <Style TargetType="ItemsControl">
+                <Style.Triggers>
+                  <Trigger Property="HasItems" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </ItemsControl.Style>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="12" Foreground="#E8E8E8" TextAlignment="Center" Margin="2,1" TextWrapping="Wrap"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding Requirements}">
+            <ItemsControl.Style>
+              <Style TargetType="ItemsControl">
+                <Style.Triggers>
+                  <Trigger Property="HasItems" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </ItemsControl.Style>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="11" Foreground="#9A9AA6" TextAlignment="Center" Margin="2,1" TextWrapping="Wrap"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Height="1" Background="#2A2420" Margin="0,4"/>
           <ItemsControl ItemsSource="{Binding Implicits}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
