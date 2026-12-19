@@ -49,7 +49,9 @@ public static class StatRulesChecks
 
         var implicitRow = That.NotNull(rows.FirstOrDefault(row => row.Text == "12% increased Rarity of Items found"), "the ring's implicit");
         That.False(implicitRow.Selected, "the implicit is not selected");
-        That.Equal(5, rows.Count(row => !row.Hidden), "two pseudo totals, the strength total, the light radius, the implicit");
+        var ilvl = That.NotNull(rows.FirstOrDefault(row => row.Text == "Item Level: 68"), "the item level as a filter row");
+        That.False(ilvl.Selected, "the item level is not taken by itself");
+        That.Equal(6, rows.Count(row => !row.Hidden), "the item level, two pseudo totals, the strength total, the light radius, the implicit");
     }
 
     [Fact]

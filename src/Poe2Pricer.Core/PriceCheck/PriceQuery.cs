@@ -30,21 +30,27 @@ public sealed record PriceOptions
 // (not corrupted unless the item is). The cheapest listing comes first.
 internal static class PriceQueryBuild
 {
-    // Where the computed values of the "item.*" pseudo rows go in the document.
-    private static readonly Dictionary<string, string> Equipment = new(StringComparer.Ordinal)
+    // Where the computed values of the "item.*" pseudo rows go in the document: the computed
+    // numbers in the equipment's group, the item level and the quality in the type's, the
+    // required level in the requirements'.
+    private static readonly Dictionary<string, string> Places = new(StringComparer.Ordinal)
     {
-        ["item.armour"] = "ar",
-        ["item.evasion_rating"] = "ev",
-        ["item.energy_shield"] = "es",
-        ["item.block"] = "block",
-        ["item.aps"] = "aps",
-        ["item.crit"] = "crit",
-        ["item.reload_time"] = "reload_time",
-        ["item.total_dps"] = "dps",
-        ["item.elemental_dps"] = "edps",
-        ["item.physical_dps"] = "pdps",
-        ["item.spirit"] = "spirit",
-        ["item.runic_ward"] = "ward",
+        ["item.armour"] = "equipment_filters.filters.ar",
+        ["item.evasion_rating"] = "equipment_filters.filters.ev",
+        ["item.energy_shield"] = "equipment_filters.filters.es",
+        ["item.block"] = "equipment_filters.filters.block",
+        ["item.aps"] = "equipment_filters.filters.aps",
+        ["item.crit"] = "equipment_filters.filters.crit",
+        ["item.reload_time"] = "equipment_filters.filters.reload_time",
+        ["item.total_dps"] = "equipment_filters.filters.dps",
+        ["item.elemental_dps"] = "equipment_filters.filters.edps",
+        ["item.physical_dps"] = "equipment_filters.filters.pdps",
+        ["item.spirit"] = "equipment_filters.filters.spirit",
+        ["item.runic_ward"] = "equipment_filters.filters.ward",
+        ["item.ilvl"] = "type_filters.filters.ilvl",
+        ["item.quality"] = "type_filters.filters.quality",
+        ["item.req_level"] = "req_filters.filters.lvl",
+        ["item.rune_sockets"] = "equipment_filters.filters.rune_sockets",
     };
 
     public static PriceQuery Make(ClipboardItem item, IReadOnlyList<StatRow> rows, PriceOptions? options = null)
@@ -112,16 +118,16 @@ internal static class PriceQueryBuild
                 continue;
             if (row.Ids[0].StartsWith("item.", StringComparison.Ordinal))
             {
-                if (Equipment.TryGetValue(row.Ids[0], out var place))
+                if (Places.TryGetValue(row.Ids[0], out var place))
                 {
                     // With neither bound set the filter is left out: it would ask the site
                     // for nothing.
                     if (double.IsNaN(row.Min) && double.IsNaN(row.Max))
                         continue;
                     if (!double.IsNaN(row.Min))
-                        Set(filters, $"equipment_filters.filters.{place}.min", Round(row.Min));
+                        Set(filters, $"{place}.min", Round(row.Min));
                     if (!double.IsNaN(row.Max))
-                        Set(filters, $"equipment_filters.filters.{place}.max", Round(row.Max));
+                        Set(filters, $"{place}.max", Round(row.Max));
                     asked++;
                 }
                 continue;

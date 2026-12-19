@@ -620,15 +620,11 @@ public sealed class PriceCheckModel : ObservableObject
         var white = Frozen("#FFFFFF");
         var lines = new List<CardLine>
         {
+            // The rarity alone: the item level, the required level, the quality and the
+            // sockets are the head's own filter rows now (HeadRows), clickable with their
+            // bounds - no duplication.
             new(ForkTexts.Get("PcCardRarity"), ForkTexts.Get("PcRarity" + Item.Rarity), rarity),
-            new(ForkTexts.Get("PcCardItemLevel"), Item.ItemLevel.ToString(CultureInfo.InvariantCulture), white),
         };
-        if (Item.RequiredLevel is { } level)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardRequires"), level.ToString(CultureInfo.InvariantCulture), white));
-        if (Item.Quality > 0)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardQuality"), "+" + Item.Quality + "%", white));
-        if (Item.Sockets > 0)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardSockets"), Item.Sockets.ToString(CultureInfo.InvariantCulture), white));
         // The defences and the weapon's numbers are no card lines: they are the head's own
         // filter rows (HeadRows), clickable, with their bounds.
         if (Item.CraftedCount > 0)

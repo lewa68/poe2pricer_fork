@@ -200,6 +200,17 @@ public static class StatRules
     // weapon - pseudo rows of the trade site's "item.*" filters, not of its stat list.
     private static IEnumerable<StatRow> Properties(ClipboardItem item, int range)
     {
+        // The head's own numbers are filter rows too: the item level, the required level, the
+        // quality and the rune sockets (a socket above the usual one is looked for by itself,
+        // so two sockets and more come selected).
+        if (item.ItemLevel > 0)
+            yield return Property("item.ilvl", "Item Level", item.ItemLevel, selected: false, range);
+        if (item.RequiredLevel is { } req)
+            yield return Property("item.req_level", "Req Level", req, selected: false, range);
+        if (item.Quality > 0)
+            yield return Property("item.quality", "Quality", item.Quality, selected: false, range);
+        if (item.Sockets > 0)
+            yield return Property("item.rune_sockets", "Sockets", item.Sockets, selected: item.Sockets >= 2, range);
         var category = CategoryOf(item.ItemClass);
         if (category is not null && ArmourCategories.Contains(category))
         {

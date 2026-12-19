@@ -28,7 +28,8 @@ public static class PriceCheckWindowChecks
                 That.Equal("≈ 14", model.EstimatePrice, "the middle price of the currency most of them are in");
                 That.Equal("Divine Orb", model.EstimateCurrency);
                 That.True(model.EstimateReliability.Contains("Low"), "two listings are a small sample");
-                That.True(model.CardLines.Count >= 2, $"the card says what the item is ({model.CardLines.Count})");
+                That.True(model.CardLines.Count >= 1, "the card says the rarity");
+                That.True(model.HeadRows.Any(row => row.Text == "Item Level: 68"), "the item level is a clickable filter row of the head");
                 window.UpdateLayout();
                 if (Environment.GetEnvironmentVariable("FORK_PICTURE") is { Length: > 0 } file)
                     Write(window, file);
