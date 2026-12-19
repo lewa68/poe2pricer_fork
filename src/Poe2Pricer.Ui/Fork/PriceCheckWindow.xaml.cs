@@ -94,20 +94,23 @@ public partial class PriceCheckWindow : Window
         if (IsVisible)
             Hide();
         follow.IsEnabled = false;
+        ListingPopup.IsOpen = false;
     }
 
     private void Hidden() => CloseIt();
 
-    // The hovered listing shows the item's own frame in the popup beside the row. The popup
-    // is a window of its own: with the game in front it would hide behind it, so its own
-    // window is made topmost while it stands.
+    // The hovered listing shows the item's own frame in the popup, always at the same fixed
+    // place: right of the whole window, over the game. The popup is a window of its own:
+    // with the game in front it would hide behind it, so its own window is made topmost
+    // while it stands.
     private void ListingEnter(object sender, MouseEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: PriceCheckListing listing } && listing.HasFrame)
         {
             ListingPopup.DataContext = listing;
-            ListingPopup.PlacementTarget = (UIElement)sender;
+            ListingPopup.PlacementTarget = RootScroll;
             ListingPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Right;
+            ListingPopup.VerticalOffset = 40;
             ListingPopup.IsOpen = true;
         }
     }
