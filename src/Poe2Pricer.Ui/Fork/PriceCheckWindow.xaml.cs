@@ -62,7 +62,10 @@ public partial class PriceCheckWindow : Window
     private void ModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PriceCheckModel.HasResults))
+        {
+            ListingPopup.IsOpen = false;
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => RootScroll.ScrollToEnd());
+        }
     }
 
     // Shows the item - the model's lines are made by Open already - beside the cursor within
@@ -125,8 +128,8 @@ public partial class PriceCheckWindow : Window
 
     private void ListingLeave(object sender, MouseEventArgs e)
     {
-        if (!ListingPopup.IsMouseOver)
-            ListingPopup.IsOpen = false;
+        // Unconditionally: the frame lives only while the cursor is on the listing's row.
+        ListingPopup.IsOpen = false;
     }
 
     private void FrameLeave(object sender, MouseEventArgs e)
