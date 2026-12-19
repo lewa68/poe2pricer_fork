@@ -221,10 +221,14 @@ public sealed class PriceCheckModel : ObservableObject
 
     public ObservableCollection<PriceCheckRow> Rows { get; } = [];
 
-    // The rows as the window lays them out: the base numbers and the implicits in the head,
-    // the affixes in the table, the totals under them. The master list Rows keeps everything
-    // for the search; the three are its views.
+    // The rows as the window lays them out: the base numbers and the implicits in the head
+    // (left and right columns), the affixes in the table, the totals under them. The master
+    // list Rows keeps everything for the search; the rest are its views.
     public IReadOnlyList<PriceCheckRow> HeadRows { get; private set; } = [];
+
+    public IReadOnlyList<PriceCheckRow> HeadRowsLeft { get; private set; } = [];
+
+    public IReadOnlyList<PriceCheckRow> HeadRowsRight { get; private set; } = [];
 
     public IReadOnlyList<PriceCheckRow> ModRows { get; private set; } = [];
 
@@ -571,9 +575,13 @@ public sealed class PriceCheckModel : ObservableObject
             }
         }
         HeadRows = heads;
+        HeadRowsLeft = heads.Where((row, index) => index % 2 == 0).ToArray();
+        HeadRowsRight = heads.Where((row, index) => index % 2 == 1).ToArray();
         ModRows = mods;
         TotalRows = totals;
         OnPropertyChanged(nameof(HeadRows));
+        OnPropertyChanged(nameof(HeadRowsLeft));
+        OnPropertyChanged(nameof(HeadRowsRight));
         OnPropertyChanged(nameof(ModRows));
         OnPropertyChanged(nameof(TotalRows));
         OnPropertyChanged(nameof(CanSearch));

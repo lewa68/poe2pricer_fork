@@ -124,9 +124,11 @@
               <TextBlock Text="{Binding Text}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"/>
             </Border>
             <TextBox Grid.Column="2" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
-                     Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+                     Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}">
+            </TextBox>
             <TextBox Grid.Column="3" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
-                     Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+                     Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}">
+            </TextBox>
           </Grid>
           <!-- The wrong row says so on its fields. -->
           <Grid Visibility="{Binding Invalid, Converter={StaticResource BoolToVis}}" Margin="0,0,0,3">
@@ -134,8 +136,9 @@
           </Grid>
         </StackPanel>
       </DataTemplate>
-      <!-- The head's row squeezed into a half-column: the tier, the line, the bounds. -->
-      <DataTemplate x:Key="HeadFilterRow" DataType="{x:Type fork:PriceCheckRow}">
+      <!-- The head's rows, squeezed to their half-column: the bounds on the edge, the tier,
+           the line. -->
+      <DataTemplate x:Key="LeftHeadRow" DataType="{x:Type fork:PriceCheckRow}">
         <Grid MinHeight="24" Margin="2,2" Background="Transparent">
           <Grid.Style>
             <Style TargetType="Grid">
@@ -151,7 +154,48 @@
             <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
           </Grid.InputBindings>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="22"/>
+            <ColumnDefinition Width="42"/>
+            <ColumnDefinition Width="42"/>
+            <ColumnDefinition Width="20"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <TextBox Grid.Column="0" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Style="{StaticResource BoundInput}"
+                   Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          <TextBox Grid.Column="1" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="2,0,0,0" Style="{StaticResource BoundInput}"
+                   Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          <TextBlock Grid.Column="2" Text="{Binding TierLabel}" FontSize="11" Foreground="{Binding TierBrush, Mode=OneWay, FallbackValue={StaticResource DarkMuted}}" VerticalAlignment="Center"/>
+          <Border Grid.Column="3" CornerRadius="2" Padding="4,1" HorizontalAlignment="Center" Cursor="Hand" ToolTip="{Binding Text}">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="Transparent"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Selected}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource ChipPlate}"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Text}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"/>
+          </Border>
+        </Grid>
+      </DataTemplate>
+      <DataTemplate x:Key="RightHeadRow" DataType="{x:Type fork:PriceCheckRow}">
+        <Grid MinHeight="24" Margin="2,2" Background="Transparent">
+          <Grid.Style>
+            <Style TargetType="Grid">
+              <Setter Property="Opacity" Value="0.6"/>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Selected}" Value="True">
+                  <Setter Property="Opacity" Value="1"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Grid.Style>
+          <Grid.InputBindings>
+            <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+          </Grid.InputBindings>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="20"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="42"/>
             <ColumnDefinition Width="42"/>
@@ -170,10 +214,10 @@
             </Border.Style>
             <TextBlock Text="{Binding Text}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"/>
           </Border>
-          <TextBox Grid.Column="2" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="2,0,0,0" HorizontalAlignment="Right"
-                   Style="{StaticResource BoundInput}" Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
-          <TextBox Grid.Column="3" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="2,0,0,0" HorizontalAlignment="Right"
-                   Style="{StaticResource BoundInput}" Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          <TextBox Grid.Column="2" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Style="{StaticResource BoundInput}"
+                   Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+          <TextBox Grid.Column="3" Width="42" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="2,0,0,0" Style="{StaticResource BoundInput}"
+                   Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
         </Grid>
       </DataTemplate>
       <!-- The total's row: the sigma before the line, its tier column left blank. -->
@@ -222,20 +266,20 @@
               </StackPanel>
             </Border>
             <TextBox Grid.Column="2" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
-                     Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+                     Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}">
+            </TextBox>
             <TextBox Grid.Column="3" Width="52" Height="22" Margin="6,0,0,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}"
-                     Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
+                     Text="{Binding Max, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}">
+            </TextBox>
           </Grid>
         </StackPanel>
       </DataTemplate>
     </ResourceDictionary>
   </Window.Resources>
 
+  <Grid>
   <Border Background="{StaticResource DarkBack}" BorderBrush="{StaticResource DarkLine}" BorderThickness="1" CornerRadius="3" Padding="12"
-          TextElement.Foreground="#DDDDE8">
-    <Border.Effect>
-      <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.55"/>
-    </Border.Effect>
+          TextElement.Foreground="#DDDDE8" Width="440">
     <StackPanel>
       <!-- The head: the little icon and what this window is and in which league; the trade
            site's page, the pickers behind the gear, and the cross (Esc does too). The head
@@ -441,20 +485,24 @@
            is I, of an enchant E, of a rune R). -->
       <!-- The head's own numbers in two columns, the same filter rows squeezed: the tier,
            the line on its plate, and the line's bounds. -->
-      <ItemsControl ItemsSource="{Binding HeadRows}" Focusable="False" ItemTemplate="{StaticResource HeadFilterRow}" Margin="0,6,0,0">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <UniformGrid Columns="2"/>
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-      </ItemsControl>
+      <!-- The head's own numbers in two columns: the left column's bounds stand on the left
+           edge, the right column's on the right edge - both beside their line. -->
+      <Grid Margin="0,6,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ItemsControl Grid.Column="0" ItemsSource="{Binding HeadRowsLeft}" Focusable="False" ItemTemplate="{StaticResource LeftHeadRow}"/>
+        <ItemsControl Grid.Column="1" ItemsSource="{Binding HeadRowsRight}" Focusable="False" ItemTemplate="{StaticResource RightHeadRow}"/>
+      </Grid>
       <Border Height="1" Background="{StaticResource LineSoft}" Margin="0,6,0,0"/>
 
       <!-- The affixes: the tiers left (the prefixes red-orange, the suffixes grey-blue), the
            lines centred on their plates, the bounds standing in their columns. -->
       <Grid Margin="0,4,0,0">
         <TextBlock Text="{fork:ForkText PcTiering}" FontSize="10" Foreground="{StaticResource Caption}"/>
-        <TextBlock Text="{fork:ForkText PcBounds}" FontSize="10" Foreground="{StaticResource Caption}" HorizontalAlignment="Right" Margin="0,0,52,0"/>
+        <TextBlock Text="{fork:ForkText PcBounds}" FontSize="10" Foreground="{StaticResource Caption}" HorizontalAlignment="Right" Margin="0,0,52,0">
+        </TextBlock>
       </Grid>
       <ItemsControl ItemsSource="{Binding ModRows}" Focusable="False" ItemTemplate="{StaticResource FilterRow}" Margin="0,2,0,0"/>
       <TextBlock Text="{Binding CraftedText, Mode=OneWay}" FontSize="11" Foreground="{StaticResource DarkMuted}" TextAlignment="Center" Margin="0,3,0,0"
@@ -710,4 +758,5 @@
       </StackPanel>
     </StackPanel>
   </Border>
+  </Grid>
 </Window>
