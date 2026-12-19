@@ -350,7 +350,29 @@ public static partial class ClipboardItemParser
             Tier = tier,
             Tags = tags,
             Augmented = Range.IsMatch(line),
+            RollRange = Roll(line),
         };
+
+    // The tier's roll fork out of the raw line ("+55(48-55) to maximum Life" gives "48–55"):
+    // the lowest low and the highest high of every bracketed pair of numbers. The word
+    // markers ((augmented), (fractured)) hold no numbers and are not matched.
+    private static string? Roll(string line)
+    {
+        var matches = Regex.Matches(line, @"\(\s*(?<low>\d[\d.,]*)\s*-\s*(?<high>\d[\d.,]*)\s*\)");
+        if (matches.Count == 0)
+            return null;
+        double low = double.MaxValue, high = double.MinValue;
+        foreach (Match match in matches)
+        {
+            var a = double.Parse(match.Groups["low"].Value.Replace(",", ""), CultureInfo.InvariantCulture);
+            var b = double.Parse(match.Groups["high"].Value.Replace(",", ""), CultureInfo.InvariantCulture);
+            if (a < low)
+                low = a;
+            if (b > high)
+                high = b;
+        }
+        return low.ToString("0.##", CultureInfo.InvariantCulture) + "–" + high.ToString("0.##", CultureInfo.InvariantCulture);
+    }
 
     // The tags of a header line, after the dash: "— Damage, Physical, Attack".
     private static IReadOnlyList<string> Tags(string header)

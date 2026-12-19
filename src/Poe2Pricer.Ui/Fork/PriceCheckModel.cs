@@ -36,6 +36,9 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     // The line's value, as the chip shows it.
     public string ValueText => double.IsNaN(Stat.Value) ? "" : Stat.Value.ToString("0.##", CultureInfo.InvariantCulture);
 
+    // The tier's own roll fork, as the chip shows beside the line.
+    public string RollText => Stat.RollRange is { Length: > 0 } roll ? "(" + roll + ")" : "";
+
     // The trade site knows the text: the line can go into the search.
     public bool Searchable => Stat.Ids.Count > 0;
 

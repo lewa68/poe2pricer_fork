@@ -121,7 +121,7 @@
               <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
               </Border.InputBindings>
-              <TextBlock Text="{Binding Text}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource ChipText}"/><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+              <TextBlock FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"><Run Text="{Binding Text, Mode=OneWay}"/><Run Text="{Binding RollText, Mode=OneWay}" FontSize="10" Foreground="#6A6560"/><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
             </Border>
             <TextBox Grid.Column="2" Width="46" Height="22" Margin="6,0,6,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}" MouseLeftButtonUp="BoundsInput"
                      Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}">
@@ -175,7 +175,7 @@
                 </Style.Triggers>
               </Style>
             </Border.Style>
-            <TextBlock Text="{Binding Text}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource ChipText}"/><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+            <TextBlock FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"><Run Text="{Binding Text, Mode=OneWay}"/><Run Text="{Binding RollText, Mode=OneWay}" FontSize="10" Foreground="#6A6560"/><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
           </Border>
         </Grid>
       </DataTemplate>
@@ -212,7 +212,7 @@
                 </Style.Triggers>
               </Style>
             </Border.Style>
-            <TextBlock Text="{Binding Text}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource ChipText}"/><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+            <TextBlock FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"><Run Text="{Binding Text, Mode=OneWay}"/><Run Text="{Binding RollText, Mode=OneWay}" FontSize="10" Foreground="#6A6560"/><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
           </Border>
           <TextBox Grid.Column="2" Width="40" Height="20" MinHeight="0" FontSize="11" Padding="2,1,2,1" Margin="3,0,3,0" Style="{StaticResource BoundInput}" MouseLeftButtonUp="BoundsInput"
                    Text="{Binding Min, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Searchable}" ToolTip="{Binding Text}"/>
@@ -262,7 +262,7 @@
               </Border.InputBindings>
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="Σ " FontSize="11" Foreground="{StaticResource Gold}" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Text}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource ChipText}"/><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                <TextBlock FontSize="13" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ChipText}"><Run Text="{Binding Text, Mode=OneWay}"/><Run Text="{Binding RollText, Mode=OneWay}" FontSize="10" Foreground="#6A6560"/><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter Property="Foreground" Value="{StaticResource SelText}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
               </StackPanel>
             </Border>
             <TextBox Grid.Column="2" Width="46" Height="22" Margin="6,0,6,0" HorizontalAlignment="Right" Style="{StaticResource BoundInput}" MouseLeftButtonUp="BoundsInput"

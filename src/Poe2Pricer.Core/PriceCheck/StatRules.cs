@@ -33,7 +33,10 @@ public sealed record StatRow(
     Preset? Preset = null,
     // The label the window shows left of the line: "P1"/"S7" for a prefix/suffix with its
     // tier, "I"/"E"/"R" for an implicit, an enchant and a rune; empty for the pseudo rows.
-    string TierLabel = "");
+    string TierLabel = "",
+    // The tier's own roll fork ("48–55"), as the game showed it on the line; empty when the
+    // game did not.
+    string RollRange = "");
 
 // Which of an item's lines go into a search, with which bounds - the port of Exiled Exchange
 // 2's stat rules (filters/create-stat-filters.ts, filters/pseudo/*) to PoE2, cut to what the
@@ -480,7 +483,7 @@ public static class StatRules
         var label = type == "explicit"
             ? (mod.Affix is "Prefix" or "Suffix" ? mod.Affix[..1] : "") + (mod.Tier is int number ? number.ToString(CultureInfo.InvariantCulture) : "")
             : type switch { "implicit" => "I", "enchant" => "E", "rune" => "R", _ => "" };
-        return new StatRow(ids, type, StatMatcher.Clean(mod.Text), value, source, selected, Hidden: false, HiddenWhy: null, Min: Lower(value, range), Max: double.NaN, Preset: preset, TierLabel: label);
+        return new StatRow(ids, type, StatMatcher.Clean(mod.Text), value, source, selected, Hidden: false, HiddenWhy: null, Min: Lower(value, range), Max: double.NaN, Preset: preset, TierLabel: label, RollRange: mod.RollRange ?? "");
     }
 
     // The trade ids of a line: by the group of its mod, falling back to the groups a mod of

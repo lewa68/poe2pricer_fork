@@ -36,6 +36,9 @@ public sealed record ItemMod
 
     // The number lies over the tier range the game shows ((augmented) quality aside).
     public bool Augmented { get; init; }
+
+    // The tier's own roll fork, as the game shows it ("48–55"); null when it did not.
+    public string? RollRange { get; init; }
 }
 
 // A damage line: "Physical Damage: 36-61"; "Elemental Damage: 27-36 (fire), 9-13 (cold)"

@@ -44,6 +44,7 @@ public static class ClipboardItemParserChecks
         That.Equal(
             new[] { new ItemDamage("physical", 35, 72), new ItemDamage("lightning", 1, 50) }.Select(one => one),
             item.Damage.Select(one => one), "the physical line and the lightning line");
+        That.Equal("1–66", item.Explicits[0].RollRange, "the tier's own roll fork out of the line's brackets");
         That.Equal(2, item.Explicits.Count);
         That.Equal("Adds 1 to 50 Lightning Damage", item.Explicits[0].Text);
         That.Equal(new double[] { 1, 50 }.Select(value => value), item.Explicits[0].Values.Select(value => value));
