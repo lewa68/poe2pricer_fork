@@ -75,17 +75,23 @@
   <data name="PcPickers" xml:space="preserve">
     <value>Фильтры поиска</value>
   </data>
+  <data name="PcScoring" xml:space="preserve">
+    <value>ОЦЕНКА</value>
+  </data>
+  <data name="PcPresetBroad" xml:space="preserve">
+    <value>Широкий (−10%)</value>
+  </data>
   <data name="PcTiering" xml:space="preserve">
-    <value>Тиры</value>
+    <value>ТИРЫ</value>
   </data>
   <data name="PcFailed" xml:space="preserve">
     <value>Торговый сайт не ответил ({0}).</value>
   </data>
   <data name="PcCorrupted" xml:space="preserve">
-    <value>Осквернено</value>
+    <value>ОСКВЕРНЕНО</value>
   </data>
   <data name="PcModifiable" xml:space="preserve">
-    <value>Можно улучшать</value>
+    <value>ИЗМЕНЯЕМЫЙ</value>
   </data>
   <data name="PcModifiers" xml:space="preserve">
     <value>модификаторов: {0}</value>

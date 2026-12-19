@@ -75,17 +75,23 @@
   <data name="PcPickers" xml:space="preserve">
     <value>Search pickers</value>
   </data>
+  <data name="PcScoring" xml:space="preserve">
+    <value>SCORING</value>
+  </data>
+  <data name="PcPresetBroad" xml:space="preserve">
+    <value>Broad (-10%)</value>
+  </data>
   <data name="PcTiering" xml:space="preserve">
-    <value>Tiering</value>
+    <value>TIERS</value>
   </data>
   <data name="PcFailed" xml:space="preserve">
     <value>The trade site did not answer ({0}).</value>
   </data>
   <data name="PcCorrupted" xml:space="preserve">
-    <value>Corrupted</value>
+    <value>CORRUPTED</value>
   </data>
   <data name="PcModifiable" xml:space="preserve">
-    <value>Modifiable</value>
+    <value>MODIFIABLE</value>
   </data>
   <data name="PcModifiers" xml:space="preserve">
     <value>{0} modifiers</value>

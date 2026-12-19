@@ -19,6 +19,7 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
     private bool selected = stat.Selected;
     private string min = Show(stat.Min);
     private string max = Show(stat.Max);
+    private bool boundsOpen;
 
     public StatRow Stat { get; } = stat;
 
@@ -82,6 +83,13 @@ public sealed class PriceCheckRow(StatRow stat) : ObservableObject
         set => SetProperty(ref max, value);
     }
 
+    // The line's bounds are folded into the row; the pencil unfolds them.
+    public bool BoundsOpen
+    {
+        get => boundsOpen;
+        set => SetProperty(ref boundsOpen, value);
+    }
+
     // The line as the search takes it.
     public StatRow Taken() => Stat with { Selected = Selected && Searchable, Min = Number(Min) ?? Stat.Min, Max = Number(Max) ?? Stat.Max };
 
@@ -141,8 +149,9 @@ public sealed record EstimateSignal(string Text, string Factor);
 // calls it (Name).
 public sealed record Choice(string Id, string Name);
 
-// One line of the item's card: the label ("Item level") and the value ("80").
-public sealed record CardLine(string Label, string Value);
+// One line of the item's card: the label ("Item level"), the value ("80") and, when the
+// value has a colour of its own (the rarity, the game's blue defences), the brush.
+public sealed record CardLine(string Label, string Value, Brush? ValueBrush = null);
 
 // The price check window (FORK.md, "Прайс-чек") in the trade overlay's make-up: the item's
 // card, its lines as chips with the tier left and the value right, the estimate out of the
@@ -200,14 +209,18 @@ public sealed class PriceCheckModel : ObservableObject
 
     public IRelayCommand<PriceCheckRow> ToggleCommand { get; }
 
+    public IRelayCommand<PriceCheckRow> ToggleBoundsCommand { get; }
+
+    public IRelayCommand BroadCommand { get; }
+
     public IRelayCommand<PriceCheckListing> WhisperCommand { get; }
 
     public IRelayCommand TradeSiteCommand { get; }
 
     public PriceCheckModel()
     {
-        PseudoCommand = new RelayCommand(() => Take(Preset.Pseudo));
-        BaseCommand = new RelayCommand(() => Take(Preset.BaseItem));
+        PseudoCommand = new RelayCommand(() => Take(Preset.Pseudo, "quick"));
+        BaseCommand = new RelayCommand(() => Take(Preset.BaseItem, "base"));
         SearchCommand = new RelayCommand(() => _ = SearchAsync());
         CloseCommand = new RelayCommand(() => CloseAsked?.Invoke());
         HiddenCommand = new RelayCommand(() => ShowHidden = !ShowHidden);
@@ -217,6 +230,17 @@ public sealed class PriceCheckModel : ObservableObject
             // A click on the chip ticks or unticks the line, as the game's price checks do.
             if (row is { Searchable: true })
                 row.Selected = !row.Selected;
+        });
+        ToggleBoundsCommand = new RelayCommand<PriceCheckRow>(row =>
+        {
+            if (row is not null)
+                row.BoundsOpen = !row.BoundsOpen;
+        });
+        BroadCommand = new RelayCommand(() =>
+        {
+            // The broad mode of the trade overlays: the quick price with the wider tolerance.
+            Range = "10";
+            Take(Preset.Pseudo, "broad");
         });
         SuggestCommand = new RelayCommand(() =>
         {
@@ -243,7 +267,7 @@ public sealed class PriceCheckModel : ObservableObject
     {
         range = tolerance.ToString(CultureInfo.InvariantCulture);
         MakeCard();
-        Take(Preset.Pseudo);
+        Take(Preset.Pseudo, "quick");
     }
 
     public string HeaderTitle => ForkTexts.Get("PcHeader", League() is { Length: > 0 } league ? league : "—");
@@ -421,12 +445,22 @@ public sealed class PriceCheckModel : ObservableObject
         private set => SetProperty(ref searchId, value);
     }
 
+    // The search mode the toggles show: "quick", "broad" or "base".
+    private string selectedMode = "quick";
+
+    public string SelectedMode
+    {
+        get => selectedMode;
+        private set => SetProperty(ref selectedMode, value);
+    }
+
     // The lines with the selection of a preset.
-    private void Take(Preset preset)
+    private void Take(Preset preset, string mode)
     {
         var percent = int.TryParse(range.Trim(), out var parsed) ? Math.Clamp(parsed, 0, 90) : 10;
         Show(StatRules.WithPreset(Item, Stats, percent, preset), keepSelection: false);
         EstimateSignals();
+        SelectedMode = mode;
     }
 
     private int Percent => int.TryParse(range.Trim(), out var parsed) ? Math.Clamp(parsed, 0, 90) : 10;
@@ -440,10 +474,14 @@ public sealed class PriceCheckModel : ObservableObject
             : null;
         all = lines;
         Rows.Clear();
-        foreach (var line in lines.Where(l => ShowHidden || !l.Hidden))
+        // The rows read top down as the game shows them: the base numbers first, then the
+        // implicits, the prefixes, the suffixes - and the totals last. The order of the
+        // search is not touched: the same lines go into it, hidden ones included.
+        foreach (var pair in lines.Select((line, index) => (line, index)).OrderBy(pair => Rank(pair.line) * 1000 + pair.index)
+                     .Where(pair => ShowHidden || !pair.line.Hidden))
         {
-            var row = new PriceCheckRow(line);
-            if (chosen is not null && chosen.TryGetValue((line.Type, line.Text), out var selected))
+            var row = new PriceCheckRow(pair.line);
+            if (chosen is not null && chosen.TryGetValue((pair.line.Type, pair.line.Text), out var selected))
                 row.Selected = selected;
             Rows.Add(row);
         }
@@ -451,13 +489,36 @@ public sealed class PriceCheckModel : ObservableObject
         OnPropertyChanged(nameof(HiddenToggleText));
     }
 
+    // Where a line stands in the list: the computed numbers, the implicits with the enchants
+    // and the runes, the prefixes, the suffixes, the totals.
+    private static int Rank(StatRow line) => line.Type switch
+    {
+        "pseudo" => line.Source == "Property" ? 0 : 4,
+        "implicit" => 1,
+        "enchant" => 1,
+        "rune" => 1,
+        "explicit" => line.TierLabel.StartsWith("S", StringComparison.Ordinal) ? 3 : 2,
+        _ => 2,
+    };
+
+    // The item's own implicits, as the card's blue lines under the numbers.
+    public IReadOnlyList<string> ImplicitLines { get; private set; } = [];
+
     // The card: the numbers of the head block, the damage a weapon does in a second, the
     // skills the item grants. Nothing for what the item does not have.
     private void MakeCard()
     {
+        var rarity = Item.Rarity switch
+        {
+            ItemRarity.Unique => Frozen("#AF6025"),
+            ItemRarity.Rare => Frozen("#FFFF77"),
+            ItemRarity.Magic => Frozen("#8888FF"),
+            _ => Frozen("#FFFFFF"),
+        };
+        var defence = Frozen("#8888FF");
         var lines = new List<CardLine>
         {
-            new(ForkTexts.Get("PcCardRarity"), ForkTexts.Get("PcRarity" + Item.Rarity)),
+            new(ForkTexts.Get("PcCardRarity"), ForkTexts.Get("PcRarity" + Item.Rarity), rarity),
             new(ForkTexts.Get("PcCardItemLevel"), Item.ItemLevel.ToString(CultureInfo.InvariantCulture)),
         };
         if (Item.RequiredLevel is { } level)
@@ -469,11 +530,11 @@ public sealed class PriceCheckModel : ObservableObject
         if (Item.Armour is { } armour)
             lines.Add(new CardLine(ForkTexts.Get("PcCardArmour"), Shown(armour)));
         if (Item.Evasion is { } evasion)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardEvasion"), Shown(evasion)));
+            lines.Add(new CardLine(ForkTexts.Get("PcCardEvasion"), Shown(evasion), defence));
         if (Item.EnergyShield is { } shield)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardEnergyShield"), Shown(shield)));
+            lines.Add(new CardLine(ForkTexts.Get("PcCardEnergyShield"), Shown(shield), defence));
         if (Item.Ward is { } ward)
-            lines.Add(new CardLine(ForkTexts.Get("PcCardWard"), Shown(ward)));
+            lines.Add(new CardLine(ForkTexts.Get("PcCardWard"), Shown(ward), defence));
         if (Item.BlockChance is { } block)
             lines.Add(new CardLine(ForkTexts.Get("PcCardBlock"), Shown(block) + "%"));
         if (Item.AttacksPerSecond is { } perSecond)
@@ -498,7 +559,16 @@ public sealed class PriceCheckModel : ObservableObject
                      .Where(mod => mod.Text.StartsWith("Grants Skill", StringComparison.Ordinal)))
             lines.Add(new CardLine(ForkTexts.Get("PcCardGranted"), skill.Text["Grants Skill:".Length..].Trim()));
         CardLines = lines;
+        ImplicitLines = [.. Item.Implicits.Select(mod => mod.Text)];
         OnPropertyChanged(nameof(CardLines));
+        OnPropertyChanged(nameof(ImplicitLines));
+    }
+
+    private static Brush Frozen(string hex)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
     }
 
     private static string Shown(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
