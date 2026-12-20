@@ -14,7 +14,7 @@ public static partial class ClipboardItemParser
 {
     private static readonly Regex Range = StatRange();
     private static readonly Regex Header = new(
-        @"^\{\s*(?<kind>[A-Za-z]+)\s+Modifier\b(?<rest>.*)\}$", RegexOptions.Compiled);
+        @"^\{\s*(?:(?<extra>[A-Za-z]+)\s+)?(?<kind>[A-Za-z]+)\s+Modifier\b(?<rest>.*)\}$", RegexOptions.Compiled);
     private static readonly Regex HeaderName = new("\"(?<name>[^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex HeaderTier = new(@"\(Tier:\s*(?<tier>\d+)\)", RegexOptions.Compiled);
     private static readonly Regex DamagePair = new(
@@ -167,15 +167,17 @@ public static partial class ClipboardItemParser
             if (line.StartsWith('{'))
             {
                 var head = Header.Match(line);
-                var word = head.Success ? head.Groups["kind"].Value : "explicit";
-                kind = word switch
+                var kindWord = head.Success ? head.Groups["kind"].Value : "explicit";
+                var extraWord = head.Success ? head.Groups["extra"].Value : "";
+                kind = kindWord switch
                 {
                     "Implicit" => "implicit",
                     "Enchant" => "enchant",
-                    "Crafted" => "crafted",
                     _ => "explicit",
                 };
-                affix = word is "Prefix" or "Suffix" ? word : null;
+                affix = kindWord is "Prefix" or "Suffix" ? kindWord : null;
+                if (extraWord == "Crafted")
+                    read.Crafted++;
                 modifier = HeaderName.Match(line).Groups["name"].Value is { Length: > 0 } name ? name : null;
                 tier = int.TryParse(HeaderTier.Match(line).Groups["tier"].Value, out var parsed) ? parsed : null;
                 tags = Tags(line);

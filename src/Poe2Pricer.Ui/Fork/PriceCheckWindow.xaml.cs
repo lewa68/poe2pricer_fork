@@ -149,7 +149,7 @@ public partial class PriceCheckWindow : Window
     private void BoundsInput(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        if (sender is FrameworkElement { DataContext: PriceCheckRow row } && row.Searchable && !row.Selected)
+        if (sender is FrameworkElement { DataContext: PriceCheckRow row } && !row.Selected)
             row.Selected = true;
     }
 

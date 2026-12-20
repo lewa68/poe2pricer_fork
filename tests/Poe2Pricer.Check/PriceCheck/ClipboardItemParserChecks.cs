@@ -203,6 +203,30 @@ public static class ClipboardItemParserChecks
     }
 
     [Fact]
+    public static void TheTwoWordHeadersKeepTheirKind()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse("""
+            Item Class: Body Armours
+            Rarity: Rare
+            Onslaught Sanctuary
+            Sleek Jacket
+            --------
+            Item Level: 80
+            --------
+            { Fractured Prefix Modifier "Rotund" (Tier: 7) — Life }
+            +110(100-119) to maximum Life
+            { Desecrated Prefix Modifier "Apparition's" (Tier: 2) — Evasion, Energy Shield }
+            +126(120-141) to Evasion Rating
+            { Crafted Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
+            +31(31-35)% to Fire Resistance
+            """), "the jacket");
+        That.Equal("P7", item.Explicits[0].TierLabel, "the fractured prefix keeps its tier label");
+        That.Equal("P2", item.Explicits[1].TierLabel, "the desecrated prefix keeps its tier label");
+        That.Equal("S3", item.Explicits[2].TierLabel, "the crafted suffix keeps its tier label");
+        That.Equal(1, item.CraftedCount, "the crafted header is counted");
+    }
+
+    [Fact]
     public static void WhatIsNotAnItemIsRefused()
     {
         That.Null(ClipboardItemParser.Parse(ParserSamples.UncutGem), "an uncut gem is not priced by its stats");

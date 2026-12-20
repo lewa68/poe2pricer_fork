@@ -329,8 +329,9 @@ public sealed class PriceCheckModel : ObservableObject
         PlateCommand = new RelayCommand(() => ByBase = !ByBase);
         ToggleCommand = new RelayCommand<PriceCheckRow>(row =>
         {
-            // A click on the chip ticks or unticks the line, as the game's price checks do.
-            if (row is { Searchable: true })
+            // A click on the chip ticks or unticks the line, as the game's price checks do -
+            // the lines the site does not know tick too, they just do not reach the query.
+            if (row is not null)
                 row.Selected = !row.Selected;
         });
         ToggleBoundsCommand = new RelayCommand<PriceCheckRow>(row =>
