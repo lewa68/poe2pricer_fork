@@ -44,6 +44,12 @@ public sealed class ForkTabModel : ObservableObject
     public IRelayCommand AddCommand { get; }
     public IRelayCommand<ChatCommandModel> RemoveCommand { get; }
 
+    // The program's own "check for updates" run: the hook is set by the program at its start
+    // and the button on this tab fires it - no restart is needed for a new offer.
+    public static Action? CheckUpdatesHook { get; set; }
+
+    public IRelayCommand CheckUpdatesCommand { get; }
+
     // Settings is the program's own: the keys it has taken do not work for the fork either,
     // its hook keeps the first binding of a key and drops the rest.
     public ForkTabModel(ForkSettings settings, Settings program, string? fileProblem = null)
@@ -54,7 +60,7 @@ public sealed class ForkTabModel : ObservableObject
         priceCheckKey = Shown(settings.PriceCheckKey);
         searchRange = settings.SearchRange.ToString(CultureInfo.InvariantCulture);
         AddCommand = new RelayCommand(() => Commands.Add(new ChatCommandModel("", "")));
-        RemoveCommand = new RelayCommand<ChatCommandModel>(row =>
+        CheckUpdatesCommand = new RelayCommand(() => CheckUpdatesHook?.Invoke());        RemoveCommand = new RelayCommand<ChatCommandModel>(row =>
         {
             if (row is not null)
                 Commands.Remove(row);

@@ -81,6 +81,9 @@
   <data name="PcPresetBroad" xml:space="preserve">
     <value>Широкий (−10%)</value>
   </data>
+  <data name="UpdateCheckNow" xml:space="preserve">
+    <value>Проверить обновления сейчас</value>
+  </data>
   <data name="PcTipBase" xml:space="preserve">
     <value>Искать именно эту базу — ещё клик, чтобы вернуться</value>
   </data>

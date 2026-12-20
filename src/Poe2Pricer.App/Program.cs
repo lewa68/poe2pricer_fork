@@ -401,6 +401,8 @@ public static class Program
         using var forkPart = fork = new Poe2Pricer.App.Fork.ForkRuntime(keys, FileLog.Write, () => Bind(savedSettings), app.Dispatcher,
             () => screen.InFront && !KeyBox.Listening, () => prices.Ready?.League, text => tray.Notify(text));
         forkPart.Bind();
+        // Fork: the fork tab's button runs the same update check on demand.
+        Poe2Pricer.Ui.Fork.ForkTabModel.CheckUpdatesHook = () => CheckUpdates();
         // "Mit Windows starten": the entry follows the setting — now, where an entry naming
         // another place is set right, and whenever the settings are saved.
         var autostart = Autostart.Windows();

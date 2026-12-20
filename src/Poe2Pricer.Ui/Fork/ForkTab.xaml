@@ -39,8 +39,7 @@
 
     <GroupBox Header="{fork:ForkText GroupPriceCheck}" Style="{StaticResource Section}" Width="700" HorizontalAlignment="Left">
       <StackPanel>
-        <TextBlock Text="{fork:ForkText TipPriceCheckKey}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
-        <StackPanel Style="{StaticResource Row}">
+        <TextBlock Text="{fork:ForkText TipPriceCheckKey}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>        <StackPanel Style="{StaticResource Row}">
           <TextBlock Text="{fork:ForkText PriceCheckKey}" Style="{StaticResource RowCaption}"/>
           <views:KeyBox Width="158" Text="{Binding PriceCheckKey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Input}"/>
           <ContentControl Style="{StaticResource InfoIcon}" ToolTip="{fork:ForkText TipPriceCheckKey}"/>
@@ -50,6 +49,7 @@
           <TextBox Width="70" MaxLength="2" Text="{Binding SearchRange, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Input}"/>
           <ContentControl Style="{StaticResource InfoIcon}" ToolTip="{fork:ForkText TipSearchRange}"/>
         </StackPanel>
+        <Button Content="{fork:ForkText UpdateCheckNow}" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource PlainButton}" Width="Auto" MinWidth="{StaticResource ButtonWidth}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
       </StackPanel>
     </GroupBox>
 
