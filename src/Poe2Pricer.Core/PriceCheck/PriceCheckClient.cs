@@ -59,8 +59,9 @@ public sealed class PriceCheckClient : IDisposable
     public const int Listings = 10;
 
     // The site counts its limits over some seconds: the two questions of one price check (the
-    // search and the fetch) stand this far apart, and a second price check does not follow at once.
-    public static readonly TimeSpan Spacing = TimeSpan.FromMilliseconds(1100);
+    // search and the fetch) stand this far apart. The 429 answer names its own pause and the
+    // question is asked again after it - the spacing is for the quiet times, not the limit.
+    public static readonly TimeSpan Spacing = TimeSpan.FromMilliseconds(400);
 
     // How long a pause the site names (Retry-After) is taken at most.
     public static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(20);
