@@ -299,6 +299,16 @@ public static class StatRulesChecks
     }
 
     [Fact]
+    public static void TheTwoWordHeadersKeepTheirTierLabels()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Jacket), "the jacket");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.BaseItem);
+        That.Equal("P7", rows.First(row => row.Text == "+110 to maximum Life").TierLabel, "the fractured prefix keeps its tier label");
+        That.Equal("P2", rows.First(row => row.Text == "+126 to Evasion Rating").TierLabel, "the desecrated prefix keeps its tier label");
+        That.Equal("S3", rows.First(row => row.Text == "+31% to Fire Resistance").TierLabel, "the crafted suffix keeps its tier label");
+    }
+
+    [Fact]
     public static void ASkillGemIsPricedByItsLevel()
     {
         var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SkillGem), "the gem is an item");

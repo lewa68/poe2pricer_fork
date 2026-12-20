@@ -224,6 +224,23 @@ internal static class ParserSamples
 
     // A skill gem, as the game puts it on the clipboard: the price is asked for by the gem's
     // name (the term) in its category and by its level.
+    // The named entries of the fetch's item (properties, requirements) as "Name: values"
+    public static string Jacket => """
+        Item Class: Body Armours
+        Rarity: Rare
+        Onslaught Sanctuary
+        Sleek Jacket
+        --------
+        Item Level: 80
+        --------
+        { Fractured Prefix Modifier "Rotund" (Tier: 7) — Life }
+        +110(100-119) to maximum Life
+        { Desecrated Prefix Modifier "Apparition's" (Tier: 2) — Evasion, Energy Shield }
+        +126(120-141) to Evasion Rating
+        { Crafted Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
+        +31(31-35)% to Fire Resistance
+        """;
+
     public static string SkillGem => """
         Item Class: Skill Gems
         Rarity: Gem
