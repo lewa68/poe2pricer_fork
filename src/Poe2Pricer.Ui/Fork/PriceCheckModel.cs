@@ -284,6 +284,26 @@ public sealed class PriceCheckModel : ObservableObject
 
     public IRelayCommand HiddenCommand { get; }
 
+    // The plate's search: on - the exact base is asked for, the name and the category are
+    // not. The plate shows it with the gold frame.
+    private bool byBase;
+
+    public bool ByBase
+    {
+        get => byBase;
+        set
+        {
+            if (SetProperty(ref byBase, value))
+            {
+                options = options with { ByBase = value };
+                OnPropertyChanged(nameof(ByBase));
+                SearchAgain();
+            }
+        }
+    }
+
+    public IRelayCommand PlateCommand { get; }
+
     public IRelayCommand AutoApplyCommand { get; }
 
     public IRelayCommand SuggestCommand { get; }
@@ -306,6 +326,7 @@ public sealed class PriceCheckModel : ObservableObject
         CloseCommand = new RelayCommand(() => CloseAsked?.Invoke());
         HiddenCommand = new RelayCommand(() => ShowHidden = !ShowHidden);
         AutoApplyCommand = new RelayCommand(() => AutoApply = !AutoApply);
+        PlateCommand = new RelayCommand(() => ByBase = !ByBase);
         ToggleCommand = new RelayCommand<PriceCheckRow>(row =>
         {
             // A click on the chip ticks or unticks the line, as the game's price checks do.

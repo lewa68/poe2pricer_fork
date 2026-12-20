@@ -22,6 +22,9 @@ public sealed record PriceOptions
     public string Listed { get; init; } = "";
 
     public string Rarity { get; init; } = "";
+
+    // The plate's search: the exact base type is asked for, the name and the category are not.
+    public bool ByBase { get; init; }
 }
 
 // The building of the document - what Exiled Exchange 2's createTradeRequest does: the status
@@ -76,7 +79,12 @@ internal static class PriceQueryBuild
 
         var unique = item.Rarity == ItemRarity.Unique;
         var category = StatRules.CategoryOf(item.ItemClass);
-        if (item.Rarity == ItemRarity.Gem)
+        if (ask.ByBase)
+        {
+            // The plate's search: the exact base, the name and the category are not asked for.
+            query["type"] = item.BaseType;
+        }
+        else if (item.Rarity == ItemRarity.Gem)
         {
             // A gem is asked for by its name (the search term) in its category, and by its
             // level (the level row comes selected).

@@ -282,6 +282,23 @@ public static class StatRulesChecks
     }
 
     [Fact]
+    public static void ThePlateSearchAsksForTheExactBase()
+    {
+        var rare = SampleRing.Make();
+        var rows = StatRules.WithPreset(rare, Site(), 10, Preset.Pseudo);
+        var query = StatRules.Query(rare, rows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
+        That.True(query.Json.Contains("\"type\":\"Gold Ring\""), "the exact base instead of the category");
+        That.False(query.Json.Contains("\"name\""), "the rare's name is not asked for");
+        That.False(query.Json.Contains("\"term\""), "and no term either");
+
+        var unique = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = "The Nameless Ring" };
+        var uniqueRows = StatRules.WithPreset(unique, Site(), 10, Preset.Pseudo);
+        var uniqueQuery = StatRules.Query(unique, uniqueRows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
+        That.True(uniqueQuery.Json.Contains("\"type\":\"Gold Ring\""), "a unique's base is asked for too");
+        That.False(uniqueQuery.Json.Contains("\"name\":\"The Nameless Ring\""), "the unique's name is dropped");
+    }
+
+    [Fact]
     public static void ASkillGemIsPricedByItsLevel()
     {
         var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SkillGem), "the gem is an item");

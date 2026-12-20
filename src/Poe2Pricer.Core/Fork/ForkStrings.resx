@@ -81,6 +81,9 @@
   <data name="PcPresetBroad" xml:space="preserve">
     <value>Broad (-10%)</value>
   </data>
+  <data name="PcTipBase" xml:space="preserve">
+    <value>Search this exact base - click again to go back</value>
+  </data>
   <data name="PcTiering" xml:space="preserve">
     <value>TIERS</value>
   </data>
