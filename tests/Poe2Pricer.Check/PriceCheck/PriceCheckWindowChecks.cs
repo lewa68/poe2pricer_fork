@@ -181,9 +181,16 @@ public static class PriceCheckWindowChecks
             unid.Open(10);
             unid.SearchAsync().GetAwaiter().GetResult();
             That.Null(unid.HeaderIcon, "an unidentified unique's head has no picture before the pick");
+            // The closed unique says so: before the pick, and after it, that the prices are
+            // the unidentified ones'.
+            That.NotNull(unid.UnidentifiedNote, "the closed unique says it is closed");
+            That.False(unid.UnidentifiedNote!.Contains('['), $"the note is a real text ({unid.UnidentifiedNote})");
+            var before = unid.UnidentifiedNote;
             unid.PickCommand.Execute(unid.Listings[0]);
             unid.SearchAsync().GetAwaiter().GetResult();
             That.NotNull(unid.HeaderIcon, "the picked unique's picture is at the name");
+            That.True(unid.UnidentifiedNote != before, "after the pick the note says the prices are the unidentified ones'");
+            That.Null(identified.UnidentifiedNote, "an identified unique says nothing of the kind");
         }));
     }
 

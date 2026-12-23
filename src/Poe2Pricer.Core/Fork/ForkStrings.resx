@@ -87,6 +87,12 @@
   <data name="PcNinjaPrice" xml:space="preserve">
     <value>poe.ninja: {0}</value>
   </data>
+  <data name="PcUnidPick" xml:space="preserve">
+    <value>Closed (unidentified) unique - its mods are hidden: pick it in the list by its picture</value>
+  </data>
+  <data name="PcUnidPicked" xml:space="preserve">
+    <value>Closed (unidentified) unique - the prices are for the unidentified one</value>
+  </data>
   <data name="PcTipBase" xml:space="preserve">
     <value>Search this exact base - click again to go back</value>
   </data>
