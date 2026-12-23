@@ -146,6 +146,47 @@ public static class PriceCheckWindowChecks
         }));
     }
 
+    // The unique's picture stands at the name once the listings carry it; an unidentified
+    // unique has none there while it is not picked - the pictures then belong to the list of
+    // the base's uniques, and the pick puts the picked one's picture at the name.
+    [Fact]
+    public static void TheUniqueCarriesItsPictureAtTheName()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+            var icon = "https://web.poecdn.com/gen/image/test.png";
+            PriceSearch Found() => new(2,
+            [
+                new PriceListing("a", "Perandus Seal", "Gold Ring", 5, "Divine Orb", "seller", "Char", true, "@seller Hi", Icon: icon),
+            ], "search-1");
+            var identified = new PriceCheckModel
+            {
+                Item = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = "Perandus Seal", BaseType = "Gold Ring" },
+                Stats = stats,
+                League = () => "Standard",
+                Search = (_, _) => Task.FromResult(Found()),
+            };
+            identified.Open(10);
+            identified.SearchAsync().GetAwaiter().GetResult();
+            That.NotNull(identified.HeaderIcon, "the identified unique's picture is at the name");
+
+            var unid = new PriceCheckModel
+            {
+                Item = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, BaseType = "Gold Ring", Unidentified = true },
+                Stats = stats,
+                League = () => "Standard",
+                Search = (_, _) => Task.FromResult(Found()),
+            };
+            unid.Open(10);
+            unid.SearchAsync().GetAwaiter().GetResult();
+            That.Null(unid.HeaderIcon, "an unidentified unique's head has no picture before the pick");
+            unid.PickCommand.Execute(unid.Listings[0]);
+            unid.SearchAsync().GetAwaiter().GetResult();
+            That.NotNull(unid.HeaderIcon, "the picked unique's picture is at the name");
+        }));
+    }
+
     private static PriceSearch? asked;
 
     // The model of the sample ring, with a search that answers at once.

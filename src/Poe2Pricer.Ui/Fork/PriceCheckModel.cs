@@ -341,6 +341,33 @@ public sealed class PriceCheckModel : ObservableObject
     // click on one of them prices that unique unidentified.
     public bool Picking => Item.Unidentified && Item.Rarity == ItemRarity.Unique;
 
+    // The unique's own picture beside the name: the first listing that carries one — the
+    // checked unique's art for an identified one, the picked one's art for an unidentified.
+    // An unidentified unique before the pick has none: the head shows no name of its own yet,
+    // the base's uniques stand in the list with their pictures to be picked by.
+    public ImageSource? HeaderIcon => headerIcon;
+
+    private ImageSource? headerIcon;
+
+    private void UseHeaderIcon()
+    {
+        if (Item.Rarity != ItemRarity.Unique || headerIcon is not null)
+            return;
+        if (Item.Unidentified && options.Pick.Length == 0)
+            return;
+        if (Listings.Select(row => row.Listing.Icon).FirstOrDefault(url => url is { Length: > 0 }) is not { } url)
+            return;
+        try
+        {
+            headerIcon = new BitmapImage(new Uri(url));
+            OnPropertyChanged(nameof(HeaderIcon));
+        }
+        catch (UriFormatException)
+        {
+            // A bad address costs the picture only; the listings carry theirs all the same.
+        }
+    }
+
     public IRelayCommand<PriceCheckListing> PickCommand { get; }
 
     public IRelayCommand BroadCommand { get; }
@@ -817,6 +844,7 @@ public sealed class PriceCheckModel : ObservableObject
         OnPropertyChanged(nameof(HasListings));
         SearchId = found.SearchId;
         Estimate(found.Listings);
+        UseHeaderIcon();
         Status = found.Problem is { } problem
             ? ForkTexts.Get("PcFailed", problem)
             : found.Total == 0 ? ForkTexts.Get("PcNoListings") : ForkTexts.Get("PcResults", found.Listings.Count, found.Total);

@@ -346,8 +346,25 @@
         <Border.InputBindings>
           <MouseBinding Gesture="LeftClick" Command="{Binding PlateCommand}"/>
         </Border.InputBindings>
-        <TextBlock Text="{Binding TitlePlate, Mode=OneWay}" FontFamily="Palatino Linotype" FontSize="18" FontWeight="SemiBold"
-                   Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <!-- The unique's own picture beside its name: the head of the window, not the
+               listings' little ones at the prices. None while the unique is unidentified and
+               not picked yet - the list of the base's uniques carries the pictures then. -->
+          <Image Width="30" Height="30" Source="{Binding HeaderIcon, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,9,0"
+                 RenderOptions.BitmapScalingMode="HighQuality">
+            <Image.Style>
+              <Style TargetType="Image">
+                <Style.Triggers>
+                  <Trigger Property="Source" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </Image.Style>
+          </Image>
+          <TextBlock Text="{Binding TitlePlate, Mode=OneWay}" FontFamily="Palatino Linotype" FontSize="18" FontWeight="SemiBold"
+                     Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </StackPanel>
       </Border>
 
       <!-- The estimate right under the name, one compact strip: the middle price of the
