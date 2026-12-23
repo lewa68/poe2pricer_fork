@@ -174,7 +174,9 @@ sealed class PriceCheckFlow : IDisposable
             return;
         }
         var item = ClipboardItemParser.Parse(text);
-        if (item is null || item.Unidentified)
+        // An unidentified unique is priced too: the base is known, and the window asks which
+        // of the base's uniques it is. Everything else unidentified has no stats to go by.
+        if (item is null || (item.Unidentified && item.Rarity != ItemRarity.Unique))
             return;
         _ = ShowAsync(item, text);
     }

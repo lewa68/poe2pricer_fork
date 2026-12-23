@@ -25,6 +25,9 @@ public sealed record PriceOptions
 
     // The plate's search: the exact base type is asked for, the name and the category are not.
     public bool ByBase { get; init; }
+
+    // The picked unique's name: asked for by name on the checked base, unidentified.
+    public string Pick { get; init; } = "";
 }
 
 // The building of the document - what Exiled Exchange 2's createTradeRequest does: the status
@@ -79,7 +82,23 @@ internal static class PriceQueryBuild
 
         var unique = item.Rarity == ItemRarity.Unique;
         var category = StatRules.CategoryOf(item.ItemClass);
-        if (ask.ByBase)
+        if (ask.Pick is { Length: > 0 } pick)
+        {
+            // The picked unique: asked for by its name on this base - unidentified, as the
+            // checked item is.
+            query["name"] = pick;
+            query["type"] = item.BaseType;
+            if (item.Unidentified)
+                Set(filters, "misc_filters.filters.identified.option", "false");
+        }
+        else if (item.Unidentified && unique)
+        {
+            // The unidentified unique: every unique on this base is the answer until one is
+            // picked from the list.
+            query["type"] = item.BaseType;
+            Set(filters, "type_filters.filters.rarity.option", "unique");
+        }
+        else if (ask.ByBase)
         {
             // The plate's search: the exact base, the name and the category are not asked for.
             query["type"] = item.BaseType;
@@ -91,6 +110,12 @@ internal static class PriceQueryBuild
             query["term"] = item.BaseType;
             if (category is { Length: > 0 })
                 Set(filters, "type_filters.filters.category.option", category);
+        }
+        else if (item.Rarity == ItemRarity.Currency)
+        {
+            // The stackable currency - an omen, a rune, a soul core, an orb: its name line
+            // is the exact base type the site knows, and nothing else asks along.
+            query["type"] = item.BaseType;
         }
         else if (unique)
         {

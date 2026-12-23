@@ -315,4 +315,33 @@ internal static class ParserSamples
         +10 to Strength
 
         """;
+
+    // The stackable currency's family: omens, runes, soul cores, the orbs - one name line,
+    // a stack size and (for some) a line of what the thing does.
+    public static string Omen => """
+        Item Class: Omens
+        Rarity: Currency
+        Omen of Sinistral Eradication
+        --------
+        Stack Size: 2/10
+        --------
+        Your next Exotic Prefix will not be consumed
+
+        """;
+
+    public static string Rune => """
+        Item Class: Runes
+        Rarity: Currency
+        Battle Rune
+        --------
+        Stack Size: 3/20
+        """;
+
+    public static string SoulCore => """
+        Item Class: Soul Cores
+        Rarity: Currency
+        Soul Core of Atziri
+        --------
+        Stack Size: 1/5
+        """;
 }

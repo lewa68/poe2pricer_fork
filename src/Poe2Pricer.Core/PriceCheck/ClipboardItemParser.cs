@@ -418,6 +418,7 @@ public static partial class ClipboardItemParser
         "Rare" => ItemRarity.Rare,
         "Unique" => ItemRarity.Unique,
         "Gem" => ItemRarity.Gem,
+        "Currency" => ItemRarity.Currency,
         _ => null,
     };
 

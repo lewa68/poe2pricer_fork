@@ -681,18 +681,20 @@
         </Grid>
         <Grid Margin="0,8,0,2" Visibility="{Binding HasListings, Converter={StaticResource BoolToVis}}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="18"/>
-            <ColumnDefinition Width="84"/>
-            <ColumnDefinition Width="32"/>
-            <ColumnDefinition Width="32"/>
+            <ColumnDefinition Width="16"/>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="76"/>
+            <ColumnDefinition Width="26"/>
+            <ColumnDefinition Width="26"/>
+            <ColumnDefinition Width="110"/>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="58"/>
+            <ColumnDefinition Width="46"/>
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="1" Text="{fork:ForkText PcColumnPrice}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10"/>
-          <TextBlock Grid.Column="2" Text="{fork:ForkText PcColumnIlvl}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
-          <TextBlock Grid.Column="3" Text="{fork:ForkText PcColumnQuality}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
-          <TextBlock Grid.Column="4" Text="{fork:ForkText PcColumnAccount}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" Margin="0,0,8,0"/>
-          <TextBlock Grid.Column="5" Text="{fork:ForkText PcColumnListed}" Style="{StaticResource Small}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right"/>
+          <TextBlock Grid.Column="2" Text="{fork:ForkText PcColumnPrice}" Foreground="{StaticResource Caption}" FontSize="10" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="3" Text="{fork:ForkText PcColumnIlvl}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="4" Text="{fork:ForkText PcColumnQuality}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="6" Text="{fork:ForkText PcColumnAccount}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" Margin="0,0,8,0" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="7" Text="{fork:ForkText PcColumnListed}" Foreground="{StaticResource Caption}" FontSize="10" TextAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
         <ItemsControl ItemsSource="{Binding Listings}" Focusable="False" Visibility="{Binding HasListings, Converter={StaticResource BoolToVis}}">
           <ItemsControl.ItemTemplate>
@@ -709,28 +711,36 @@
                   </Style>
                 </Border.Style>
                 <Border.InputBindings>
+                  <MouseBinding Gesture="LeftClick"
+                                Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"/>
                   <MouseBinding Gesture="LeftDoubleClick"
                                 Command="{Binding DataContext.WhisperCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"/>
                 </Border.InputBindings>
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="18"/>
-                    <ColumnDefinition Width="84"/>
-                    <ColumnDefinition Width="32"/>
-                    <ColumnDefinition Width="32"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="76"/>
+                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="58"/>
+                    <ColumnDefinition Width="46"/>
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" Text="✉" Foreground="{StaticResource DarkMuted}" FontSize="11"
                              Visibility="{Binding CanWhisper, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Price}" Foreground="{StaticResource GoldBright}" FontSize="11" FontWeight="SemiBold"
+                  <Image Grid.Column="1" Width="24" Height="24" Source="{Binding IconImage}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Price}" Foreground="{StaticResource GoldBright}" FontSize="11" FontWeight="SemiBold"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="2" Text="{Binding Ilvl}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="3" Text="{Binding Quality}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="4" Text="{Binding Whom}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" Margin="0,0,8,0"
+                  <TextBlock Grid.Column="3" Text="{Binding Ilvl}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="4" Text="{Binding Quality}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="5" Text="{Binding What}" Foreground="{StaticResource ChipText}" FontSize="11"
                              VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="5" Text="{Binding Listed}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="6" Text="{Binding Whom}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" Margin="0,0,8,0"
+                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="7" Text="{Binding Listed}" Foreground="{StaticResource DarkMuted}" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
             </DataTemplate>

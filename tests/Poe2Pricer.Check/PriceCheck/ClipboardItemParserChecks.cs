@@ -213,7 +213,6 @@ public static class ClipboardItemParserChecks
     [Fact]
     public static void WhatIsNotAnItemIsRefused()
     {
-        That.Null(ClipboardItemParser.Parse(ParserSamples.UncutGem), "an uncut gem is not priced by its stats");
         That.Null(ClipboardItemParser.Parse(ParserSamples.MetaGem), "a gem is not an item with mods");
         That.Null(ClipboardItemParser.Parse(""), "nothing at all");
         That.Null(ClipboardItemParser.Parse("Item Class: Rings"), "a rarity and a name are needed too");
@@ -247,5 +246,31 @@ public static class ClipboardItemParserChecks
         That.Equal(2, item.Explicits.Count, "the section after it holds the explicits, both of them");
         That.Equal("+55 to maximum Life", item.Explicits[0].Text);
         That.Equal("+10 to Strength", item.Explicits[1].Text);
+    }
+
+    // The stackable currency's family: the rarity line says Currency, and the one name line
+    // is the base type - what the search asks for.
+    [Fact]
+    public static void TheCurrencyFamilyParses()
+    {
+        var omen = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Omen), "the omen");
+        That.Equal(ItemRarity.Currency, omen.Rarity);
+        That.Equal("Omens", omen.ItemClass);
+        That.Equal("Omen of Sinistral Eradication", omen.BaseType);
+        That.Null(omen.Name);
+
+        var rune = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Rune), "the rune");
+        That.Equal(ItemRarity.Currency, rune.Rarity);
+        That.Equal("Battle Rune", rune.BaseType);
+
+        var core = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SoulCore), "the soul core");
+        That.Equal(ItemRarity.Currency, core.Rarity);
+        That.Equal("Soul Core of Atziri", core.BaseType);
+
+        // The uncut gems stand in the same family: their name line with the level is the
+        // base type the site knows.
+        var uncut = That.NotNull(ClipboardItemParser.Parse(ParserSamples.UncutGem), "the uncut gem");
+        That.Equal(ItemRarity.Currency, uncut.Rarity);
+        That.Equal("Uncut Skill Gem (Level 19)", uncut.BaseType);
     }
 }

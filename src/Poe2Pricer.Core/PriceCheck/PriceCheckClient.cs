@@ -35,7 +35,8 @@ public sealed record PriceListing(
     IReadOnlyList<string>? Implicits = null,
     IReadOnlyList<string>? Explicits = null,
     IReadOnlyList<string>? Properties = null,
-    IReadOnlyList<string>? Requirements = null)
+    IReadOnlyList<string>? Requirements = null,
+    string Icon = "")
 {
     public string Price => Amount is { } amount ? amount.ToString("0.##", CultureInfo.CurrentCulture) + " " + Currency : "";
 }
@@ -154,7 +155,8 @@ public sealed class PriceCheckClient : IDisposable
             Implicits: Lines(item["implicitMods"] as JsonArray),
             Explicits: Lines(item["explicitMods"] as JsonArray),
             Properties: Named(item["properties"] as JsonArray),
-            Requirements: Named(item["requirements"] as JsonArray, "Requires"));
+            Requirements: Named(item["requirements"] as JsonArray, "Requires"),
+            Icon: item["icon"]?.GetValue<string>() ?? "");
     }
 
     // The named entries of the fetch's item (properties, requirements) as "Name: values"

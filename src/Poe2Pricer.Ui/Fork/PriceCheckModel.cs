@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Poe2Pricer.Core;
@@ -193,6 +194,25 @@ public sealed class PriceCheckListing(PriceListing listing)
 
     public string FrameRarity => listing.Rarity;
 
+    // The item's icon from the trade, loaded on first show.
+    public ImageSource? IconImage
+    {
+        get
+        {
+            if (icon is null && listing.Icon is { Length: > 0 } url)
+            {
+                icon = new BitmapImage(new Uri(url));
+            }
+            return icon;
+        }
+    }
+
+    private ImageSource? icon;
+
+    // Whether a click on the row prices this listing's unique unidentified: only while the
+    // checked item itself is an unidentified unique.
+    public bool CanPick => listing.Name is { Length: > 0 };
+
     public System.Windows.Media.Brush FrameBrush => listing.Rarity switch
     {
         "Unique" => Frame("#AF6025"),
@@ -312,6 +332,12 @@ public sealed class PriceCheckModel : ObservableObject
 
     public IRelayCommand<PriceCheckRow> ToggleBoundsCommand { get; }
 
+    // The unidentified unique's mode: the first search lists every unique on the base and a
+    // click on one of them prices that unique unidentified.
+    public bool Picking => Item.Unidentified && Item.Rarity == ItemRarity.Unique;
+
+    public IRelayCommand<PriceCheckListing> PickCommand { get; }
+
     public IRelayCommand BroadCommand { get; }
 
     public IRelayCommand<PriceCheckListing> WhisperCommand { get; }
@@ -338,6 +364,16 @@ public sealed class PriceCheckModel : ObservableObject
         {
             if (row is not null)
                 row.BoundsOpen = !row.BoundsOpen;
+        });
+        PickCommand = new RelayCommand<PriceCheckListing>(row =>
+        {
+            // The unidentified unique: a click on a listing of one of the base's uniques
+            // prices that unique unidentified.
+            if (Picking && row is { CanPick: true })
+            {
+                options = options with { Pick = row.Listing.Name };
+                SearchAgain();
+            }
         });
         BroadCommand = new RelayCommand(() =>
         {

@@ -298,6 +298,44 @@ public static class StatRulesChecks
         That.False(uniqueQuery.Json.Contains("\"name\":\"The Nameless Ring\""), "the unique's name is dropped");
     }
 
+    // The stackable currency (an omen, a rune, a soul core, an orb): the exact name, and
+    // nothing else - not the family, not a term, not the stats.
+    [Fact]
+    public static void TheCurrencyIsAskedForByItsExactName()
+    {
+        var omen = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Omen), "the omen");
+        var query = StatRules.Query(omen, []);
+        That.True(query.Json.Contains("\"type\":\"Omen of Sinistral Eradication\""), "the name line is the base type");
+        That.False(query.Json.Contains("\"term\""), "no fuzzy term");
+        That.False(query.Json.Contains("\"name\""), "and no name field either");
+        That.False(query.Json.Contains("\"category\""), "the family alone is not the answer");
+    }
+
+    // An unidentified unique: the base with every unique of it - until one is picked.
+    [Fact]
+    public static void TheUnidentifiedUniqueAsksForEveryUniqueOfTheBase()
+    {
+        var unid = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, Unidentified = true };
+        var rows = StatRules.WithPreset(unid, Site(), 10, Preset.Pseudo).Where(row => row.Selected).ToArray();
+        var query = StatRules.Query(unid, rows);
+        That.True(query.Json.Contains("\"type\":\"Gold Ring\""), "the base is asked for");
+        That.True(query.Json.Contains("\"rarity\":{\"option\":\"unique\"}"), "every unique of the base");
+        That.False(query.Json.Contains("\"name\""), "no name: the item's own is unknown");
+    }
+
+    // A click on one of the listed uniques: that one, by name, unidentified - as the item in hand.
+    [Fact]
+    public static void ThePickedUniqueIsAskedByNameAndUnidentified()
+    {
+        var unid = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, Unidentified = true };
+        var rows = StatRules.WithPreset(unid, Site(), 10, Preset.Pseudo).Where(row => row.Selected).ToArray();
+        var query = StatRules.Query(unid, rows, new PriceOptions { Pick = "The Nameless Ring" });
+        That.True(query.Json.Contains("\"name\":\"The Nameless Ring\""), "the picked unique's name");
+        That.True(query.Json.Contains("\"type\":\"Gold Ring\""), "on the checked base");
+        That.True(query.Json.Contains("\"identified\":{\"option\":\"false\"}"), "unidentified, as the item in hand");
+        That.False(query.Json.Contains("\"rarity\""), "the rarity picker stands down: the name says it all");
+    }
+
     [Fact]
     public static void TheTwoWordHeadersKeepTheirTierLabels()
     {

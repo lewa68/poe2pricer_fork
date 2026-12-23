@@ -11,6 +11,7 @@ public enum ItemRarity
     Rare,
     Unique,
     Gem,
+    Currency,
 }
 
 // One modifier line as the game shows it. With the advanced descriptions on, the game puts
