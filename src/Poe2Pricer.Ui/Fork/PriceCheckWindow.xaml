@@ -367,6 +367,21 @@
         </StackPanel>
       </Border>
 
+      <!-- A closed (unidentified) unique says so: pick it in the list by its picture, and once
+           picked, that the prices are the unidentified ones'. -->
+      <TextBlock Text="{Binding UnidentifiedNote, Mode=OneWay}" FontSize="11" Foreground="#E0A44F" TextWrapping="Wrap"
+                 TextAlignment="Center" Margin="0,5,0,0">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Style.Triggers>
+              <Trigger Property="Text" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed"/>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+
       <!-- The estimate right under the name, one compact strip: the middle price of the
            currency most of the priced listings are in, the spread and the confidence beside
            it - the tiers' say lives in the tooltip (our own reckoning, FORK.md). -->

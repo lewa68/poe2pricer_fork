@@ -44,6 +44,20 @@ public sealed class Updates
             var release = await check.NewerAsync();
             return release is null ? null : new(release.Version, release.Page, false);
         }
+        // Installed: the quick question first — the newest release's tag, one small request
+        // (Velopack asks the releases and the channel's file besides: several round trips,
+        // the better part of half a minute on a slow line). No newer: done. Newer, or the
+        // quick question failed: the full one, whose answer the install needs.
+        try
+        {
+            using var quick = new UpdateCheck(timeout: TimeSpan.FromSeconds(10));
+            if (await quick.NewerAsync() is null)
+                return null;
+        }
+        catch (Exception)
+        {
+            // The quick question is the short way, not the only one.
+        }
         var info = await manager.CheckForUpdatesAsync();
         if (info is null)
             return null;

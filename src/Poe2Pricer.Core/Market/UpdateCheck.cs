@@ -17,10 +17,11 @@ public sealed class UpdateCheck : IDisposable
 
     private readonly HttpClient client;
 
-    // handler: the tests answer the request themselves.
-    public UpdateCheck(HttpMessageHandler? handler = null)
+    // handler: the tests answer the request themselves. timeout: a shorter one for the quick
+    // asks, whose answer is either there soon or not worth the wait.
+    public UpdateCheck(HttpMessageHandler? handler = null, TimeSpan? timeout = null)
     {
-        client = new HttpClient(handler ?? Connecting.Handler()) { BaseAddress = new Uri("https://api.github.com"), Timeout = Tuning.Control.RequestTimeout, MaxResponseContentBufferSize = Tuning.Control.ResponseLimit };
+        client = new HttpClient(handler ?? Connecting.Handler()) { BaseAddress = new Uri("https://api.github.com"), Timeout = timeout ?? Tuning.Control.RequestTimeout, MaxResponseContentBufferSize = Tuning.Control.ResponseLimit };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(AppInfo.UserAgent);
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }

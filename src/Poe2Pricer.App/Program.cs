@@ -474,8 +474,9 @@ public static class Program
             {
                 try
                 {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
                     var found = await updates.LookAsync();
-                    FileLog.Write(found is null ? "Update check: none newer" : $"Update check: {found.Version}{(found.Installable ? ", a click installs it" : "")} ({found.Page})");
+                    FileLog.Write(found is null ? $"Update check: none newer ({watch.ElapsedMilliseconds} ms)" : $"Update check: {found.Version} ({watch.ElapsedMilliseconds} ms){(found.Installable ? ", a click installs it" : "")} ({found.Page})");
                     if (found is null)
                         return;
                     await app.Dispatcher.BeginInvoke(() =>

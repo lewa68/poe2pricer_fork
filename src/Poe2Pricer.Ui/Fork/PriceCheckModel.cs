@@ -341,6 +341,13 @@ public sealed class PriceCheckModel : ObservableObject
     // click on one of them prices that unique unidentified.
     public bool Picking => Item.Unidentified && Item.Rarity == ItemRarity.Unique;
 
+    // What the window says of a closed (unidentified) unique: before the pick, that it must
+    // be picked from the list by its picture; after, that the prices are the unidentified
+    // ones'. Null for anything that is not a closed unique.
+    public string? UnidentifiedNote => Item.Unidentified && Item.Rarity == ItemRarity.Unique
+        ? ForkTexts.Get(options.Pick.Length == 0 ? "PcUnidPick" : "PcUnidPicked")
+        : null;
+
     // The unique's own picture beside the name: the first listing that carries one — the
     // checked unique's art for an identified one, the picked one's art for an unidentified.
     // An unidentified unique before the pick has none: the head shows no name of its own yet,
@@ -404,6 +411,7 @@ public sealed class PriceCheckModel : ObservableObject
             if (Picking && row is { CanPick: true })
             {
                 options = options with { Pick = row.Listing.Name };
+                OnPropertyChanged(nameof(UnidentifiedNote));
                 SearchAgain();
             }
         });

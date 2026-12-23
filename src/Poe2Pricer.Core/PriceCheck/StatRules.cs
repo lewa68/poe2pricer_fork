@@ -237,7 +237,10 @@ public static class StatRules
             yield return Property("item.rune_sockets", "Sockets", item.Sockets, selected: item.Sockets > norm, range);
         }
         var category = CategoryOf(item.ItemClass);
-        if (category is not null && ArmourCategories.Contains(category))
+        // A unique's base defences and damage are what its name says they are: they ask in no
+        // search and take no row.
+        var computed = item.Rarity != ItemRarity.Unique;
+        if (computed && category is not null && ArmourCategories.Contains(category))
         {
             if (item.Armour is { } armour)
                 yield return Property("item.armour", "Armour", armour, selected: true, range);
@@ -250,7 +253,7 @@ public static class StatRules
             if (item.BlockChance is { } block)
                 yield return Property("item.block", "Block", block, selected: false, range);
         }
-        if (category is null || !WeaponCategories.Contains(category))
+        if (!computed || category is null || !WeaponCategories.Contains(category))
             yield break;
 
         var physical = item.Damage.Where(damage => damage.Kind == "physical").ToArray();
