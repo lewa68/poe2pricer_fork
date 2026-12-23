@@ -404,6 +404,9 @@ Sie lässt sich von Hand installieren: Windows-Einstellungen → Zeit und Sprach
   <data name="Rows_other" xml:space="preserve">
     <value>{0:N0} Zeilen</value>
   </data>
+  <data name="FavoursReading" xml:space="preserve">
+    <value>Neuer Wurf wird gelesen…</value>
+  </data>
   <data name="FavoursStatus" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
   </data>

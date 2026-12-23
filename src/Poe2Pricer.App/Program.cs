@@ -399,7 +399,7 @@ public static class Program
         Bind(settings);
         // Fork: the fork's settings saved - the keys are bound anew, the program's and the fork's.
         using var forkPart = fork = new Poe2Pricer.App.Fork.ForkRuntime(keys, FileLog.Write, () => Bind(savedSettings), app.Dispatcher,
-            () => screen.InFront && !KeyBox.Listening, () => prices.Ready?.League, text => tray.Notify(text));
+            () => screen.InFront && !KeyBox.Listening, () => prices.Ready?.League, () => prices.Ready, () => gameConfig.FoundAndClientLanguage.ClientLanguage, text => tray.Notify(text));
         forkPart.Bind();
         // "Mit Windows starten": the entry follows the setting — now, where an entry naming
         // another place is set right, and whenever the settings are saved.

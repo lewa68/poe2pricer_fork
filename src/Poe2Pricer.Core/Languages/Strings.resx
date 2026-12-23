@@ -401,6 +401,9 @@ You can install it yourself: Windows Settings → Time &amp; language → Langua
   <data name="Rows_other" xml:space="preserve">
     <value>{0:N0} rows</value>
   </data>
+  <data name="FavoursReading" xml:space="preserve">
+    <value>Reading the new roll…</value>
+  </data>
   <data name="FavoursStatus" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
   </data>

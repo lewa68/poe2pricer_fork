@@ -86,8 +86,7 @@ public static class PriceCheckWindowChecks
     }
 
     [Fact]
-    public static void ATotalCanBeToggledOutOfTheSearch()
-    {
+    public static void ATotalCanBeToggledOutOfTheSearch()    {
         ForkFolder.With(() => RunOnTheWindowThread(() =>
         {
             PriceQuery? asked = null;
@@ -115,6 +114,35 @@ public static class PriceCheckWindowChecks
             That.True(life.Selected, "a second click ticks it back");
             model.SearchAsync().GetAwaiter().GetResult();
             That.True(asked.Json.Contains("pseudo_total_life"), "and back into the search");
+        }));
+    }
+
+    // The stackable currency: poe.ninja's price stands in the status at once, and the trade
+    // is not asked at all.
+    [Fact]
+    public static void TheCurrencyIsPricedByNinjaWithoutAskingTheTrade()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+            var core = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SoulCore), "the soul core");
+            PriceQuery? asked = null;
+            var model = new PriceCheckModel
+            {
+                Item = core,
+                Stats = stats,
+                League = () => "Standard",
+                NinjaPrice = "1.5 ex",
+                Search = (query, _) =>
+                {
+                    asked = query;
+                    return Task.FromResult(new PriceSearch(1, [], "search-1"));
+                },
+            };
+            model.Open(10);
+            model.SearchAsync().GetAwaiter().GetResult();
+            That.Null(asked, "the trade was not asked");
+            That.True(model.Status.Contains("1.5 ex"), $"the ninja price is the status ({model.Status})");
         }));
     }
 

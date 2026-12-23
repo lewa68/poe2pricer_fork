@@ -18,7 +18,7 @@ sealed class ForkRuntime : IDisposable
     private readonly PriceCheckFlow priceCheck;
     private ForkSettings settings;
 
-    public ForkRuntime(KeyboardHook keys, Action<string> log, Action rebind, Dispatcher ui, Func<bool> inGame, Func<string?> league, Action<string> tell)
+    public ForkRuntime(KeyboardHook keys, Action<string> log, Action rebind, Dispatcher ui, Func<bool> inGame, Func<string?> league, Func<Poe2Pricer.Core.Market.PriceBook?> ninja, Func<string> gameLanguage, Action<string> tell)
     {
         this.keys = keys;
         this.log = log;
@@ -26,7 +26,7 @@ sealed class ForkRuntime : IDisposable
         settings = ForkSettings.Load(out var problem);
         if (problem is not null)
             log($"Fork: {problem}. The defaults are in its place.");
-        priceCheck = new PriceCheckFlow(ui, inGame, league, tell, log);
+        priceCheck = new PriceCheckFlow(ui, inGame, league, ninja, gameLanguage, tell, log);
         ForkSettings.Changed += Saved;
     }
 

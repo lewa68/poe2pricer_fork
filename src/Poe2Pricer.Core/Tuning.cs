@@ -145,6 +145,11 @@ public static class Tuning
         public const double DigitOutline = .5;
         public const int NumberMargin = 3;
 
+        // What the reroll count cannot tell, the items do: at most once in this time the
+        // follow asks whether what the grid shows now is still the roll that was read (the
+        // count was unread when the window was read — the cursor stood on the button).
+        public static readonly TimeSpan RollCheckEvery = TimeSpan.FromSeconds(2);
+
         // Cell memory (CellMemory): every cell is compared with the picture it was read from —
         // each pixel's brightness against the same pixel then, the median per cell. Pixels that
         // were darker than DarkPixel say nothing (a ratio of two small numbers); a cell needs

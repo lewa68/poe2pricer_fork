@@ -34,7 +34,7 @@ public sealed class LabelLayer : FrameworkElement
     public ImageSource? Chaos { get; set; }
 
     // The orb drawn for a label's unit (Label.Unit).
-    private ImageSource? OrbOf(Label l) => l.Unit switch { "div" => Divine, "chaos" => Chaos, _ => Exalted };
+    private ImageSource? OrbOf(Label l) => l.Unit switch { "div" => Divine, "chaos" => Chaos, "" => null, _ => Exalted };
     public double PixelScale { get; set; } = 1;
 
     // Where the labels' origin lies on this element (the preview draws onto a whole picture;

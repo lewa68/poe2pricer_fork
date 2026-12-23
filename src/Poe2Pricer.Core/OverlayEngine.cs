@@ -801,7 +801,7 @@ public sealed class OverlayEngine : IDisposable
                         lastMarks = [];
                         lastRumours = null;
                         if (lastScreen is { } b)
-                            Show(new Scene(b, [], null, lastScale));
+                            Show(new Scene(b, ReadingLabels(reread.Next), null, lastScale));
                     }
                     glanceBusy = false;
                     if (busy)
@@ -837,9 +837,19 @@ public sealed class OverlayEngine : IDisposable
         }
     }
 
-    // Foreground changed: follow at once with what was shown last; the next follow refreshes.
-    private void OnForeground()
+    // While a reroll's rescan runs, one plate stands over the grid instead of the cleared
+    // prices: the check is running and has not finished yet — the roll's own prices come
+    // when it has. The plate sits in the frame's own pixel space, as the item labels do.
+    private static Label[] ReadingLabels(IOpenWindow open)
     {
+        if (open is not FavoursGameWindow.Open { Scan.Grid: { } grid })
+            return [];
+        var box = new Box(grid.Bounds.X + grid.Bounds.Width / 2 - 170, grid.Bounds.Y - 76, 340, 44);
+        return [new Label(box, Texts.Get("FavoursReading"), null, "", Tier.Normal, false)];
+    }
+
+    // Foreground changed: follow at once with what was shown last; the next follow refreshes.
+    private void OnForeground()    {
         if (open is null)
             return;
         if (!screen.InFront)

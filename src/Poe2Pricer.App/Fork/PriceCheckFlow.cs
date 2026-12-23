@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Poe2Pricer.Core.Fork;
+using Poe2Pricer.Core.Market;
 using Poe2Pricer.Core.PriceCheck;
 using Poe2Pricer.Ui;
 using Poe2Pricer.Ui.Fork;
@@ -34,6 +35,8 @@ sealed class PriceCheckFlow : IDisposable
     private readonly Dispatcher ui;
     private readonly Func<bool> inGame;
     private readonly Func<string?> league;
+    private readonly Func<PriceBook?> ninja;
+    private readonly Func<string> gameLanguage;
     private readonly Action<string> tell;
     private readonly Action<string> log;
     private readonly PriceCheckClient client;
@@ -45,11 +48,13 @@ sealed class PriceCheckFlow : IDisposable
     private volatile bool listenAnyCopy = true;
     private long armedUntil;
 
-    public PriceCheckFlow(Dispatcher ui, Func<bool> inGame, Func<string?> league, Action<string> tell, Action<string> log)
+    public PriceCheckFlow(Dispatcher ui, Func<bool> inGame, Func<string?> league, Func<PriceBook?> ninja, Func<string> gameLanguage, Action<string> tell, Action<string> log)
     {
         this.ui = ui;
         this.inGame = inGame;
         this.league = league;
+        this.ninja = ninja;
+        this.gameLanguage = gameLanguage;
         this.tell = tell;
         this.log = log;
         client = new PriceCheckClient(log);
@@ -193,6 +198,7 @@ sealed class PriceCheckFlow : IDisposable
                 Stats = await client.StatsAsync(),
                 League = () => league() ?? "",
                 Search = (query, token) => SearchAsync(query, token),
+                NinjaPrice = NinjaPriceOf(item),
             };
             model.PropertyChanged += (_, change) =>
             {
@@ -228,6 +234,19 @@ sealed class PriceCheckFlow : IDisposable
         if (league() is not { Length: > 0 } name)
             return PriceSearch.Refused(ForkTexts.Get("PcNoLeague"));
         return await client.SearchAsync(name, query, token);
+    }
+
+    // The stackable currency's price from poe.ninja, or null: the trade asks for it. The
+    // book is the ritual's own (poe.ninja is read while the program runs); the name is taken
+    // in the language the client runs in.
+    private string? NinjaPriceOf(ClipboardItem item)
+    {
+        if (item.Rarity != ItemRarity.Currency)
+            return null;
+        if (ninja() is not { } book)
+            return null;
+        var language = Poe2Pricer.Core.GameLanguage.Known(gameLanguage());
+        return book.Match(item.BaseType, language) is { } found ? found.Price.TextIn("ex") : null;
     }
 
     public void Dispose()

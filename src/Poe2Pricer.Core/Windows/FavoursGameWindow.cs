@@ -67,6 +67,10 @@ public sealed class FavoursGameWindow(Pipeline pipeline) : IGameWindow
 
     private static (int Column, int Row, int Columns, int Rows) Place(ItemMatch item) => (item.Column, item.Row, item.Columns, item.Rows);
 
+    // The roll as it was labelled last, for the roll check that does not go by the reroll
+    // count (the follow's, when the count was unread).
+    internal Open? Remembered(UiMode mode) => remembered[(int)mode];
+
     // A greyed-out omen of a shape group whose name is not known: shown as "!".
     private static bool Unnamed(ItemMatch item) => item.Group is not null && item.ResolvedBy is null;
 
@@ -333,7 +337,7 @@ public sealed class FavoursGameWindow(Pipeline pipeline) : IGameWindow
     // would throw away the read that is running). Carried: the items of this roll as they were
     // known before the window was closed, for cells that are read only later. Bare: cells that
     // showed the item ground without a picture when they were read.
-    private sealed record Open(
+    internal sealed record Open(
         FavoursGameWindow Kind,
         Pipeline Pipeline,
         Recognition Scan,
@@ -347,7 +351,8 @@ public sealed class FavoursGameWindow(Pipeline pipeline) : IGameWindow
         ItemMatch[] Carried,
         bool[] Bare,
         bool Rolled = false,
-        Mat? FirstLook = null
+        Mat? FirstLook = null,
+        DateTimeOffset? RollChecked = null
     ) : IOpenWindow
     {
         // FirstLook: the picture of the first reading while cells were doubtful — kept only
@@ -409,9 +414,23 @@ public sealed class FavoursGameWindow(Pipeline pipeline) : IGameWindow
             // A dialog dims the whole window: nothing can be told from this frame.
             if (CellMemory.WindowDimmed(looks))
                 return now;
+            // The reroll count cannot always be read (the cursor stood on the button when the
+            // window was read, a tooltip lies on it): what the number cannot tell, the items
+            // do — asked at most once in RollCheckEvery, for the scan is a whole one.
+            var (rolledByItems, rollChecked) = Number is null
+                ? AnotherRoll(frame.Image, grid ?? known, context)
+                : (false, RollChecked);
+            now = now with { RollChecked = rollChecked };
             if (Rolled || Number?.OtherNumber(frame.Image, known) == true)
             {
                 context.Log("new roll detected, rescanning (reroll count changed)");
+                Evidence(context, "roll-follow", frame.Image);
+                FirstLook?.Dispose();
+                return await Kind.ReadAsync(frame, grid ?? known);
+            }
+            if (rolledByItems)
+            {
+                // AnotherRoll has said how it knew.
                 Evidence(context, "roll-follow", frame.Image);
                 FirstLook?.Dispose();
                 return await Kind.ReadAsync(frame, grid ?? known);
@@ -421,6 +440,27 @@ public sealed class FavoursGameWindow(Pipeline pipeline) : IGameWindow
             if (Number is null)
                 now = now with { Number = Mark(frame.Image, known, Pipeline.Occluders.Detect(frame.Image, known, frame.Popup, frame.TextSize)) };
             return now.ReadFreed(frame, picture, looks, context);
+        }
+
+        // The roll check that does not go by the reroll count, for the count cannot always be
+        // read (the cursor stood on the button when the window was read): one whole scan, at
+        // most once in RollCheckEvery, and its items against the roll labelled last — an item
+        // where another was read, or where an empty cell was read, is another roll. A cell
+        // that was never read (it lay under a tooltip) says nothing, and a bought item does
+        // too: what left cannot disagree.
+        private (bool Different, DateTimeOffset? Checked) AnotherRoll(Mat image, FavoursGrid grid, LookContext context)
+        {
+            var at = context.Clock?.GetUtcNow() ?? DateTimeOffset.UtcNow;
+            if (RollChecked is { } seen && at - seen < Tune.RollCheckEvery)
+                return (false, seen);
+            var known = Kind.Remembered(grid.Mode);
+            if (known is null)
+                return (false, at);
+            var scan = Pipeline.Scan(image, grid);
+            var (_, other) = Agreement(known, scan.Items);
+            if (other.Length > 0)
+                context.Log($"new roll detected, rescanning (the reroll count is unread, {other.Length} items differ)");
+            return (other.Length > 0, at);
         }
 
         // A roll was once told before the player rolled, and the real roll after it was not

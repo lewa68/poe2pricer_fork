@@ -408,6 +408,9 @@
   <data name="Rows_other" xml:space="preserve">
     <value>{0:N0} строк</value>
   </data>
+  <data name="FavoursReading" xml:space="preserve">
+    <value>Читаю новые награды…</value>
+  </data>
   <data name="FavoursStatus" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
   </data>

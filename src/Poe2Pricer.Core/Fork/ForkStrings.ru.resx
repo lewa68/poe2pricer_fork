@@ -84,6 +84,9 @@
   <data name="UpdateCheckNow" xml:space="preserve">
     <value>Проверить обновления сейчас</value>
   </data>
+  <data name="PcNinjaPrice" xml:space="preserve">
+    <value>Цена poe.ninja: {0}</value>
+  </data>
   <data name="PcTipBase" xml:space="preserve">
     <value>Искать именно эту базу — ещё клик, чтобы вернуться</value>
   </data>
