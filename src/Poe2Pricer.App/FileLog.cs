@@ -4,7 +4,9 @@ using Poe2Pricer.Core;
 namespace Poe2Pricer.App;
 
 // %LOCALAPPDATA%\poe2pricer\log.txt: what the overlay saw and did, one line per event with the
-// time. Written from the overlay control and image work threads.
+// time. Written from the overlay control and image work threads. A log grown over the limit is
+// put aside at the first line and looked at again while the program runs (LogFile) — a copy in
+// the tray for weeks must not let it grow without end.
 public static class FileLog
 {
     private static readonly string File_ = Path.Combine(Settings.Folder, "log.txt");
@@ -12,8 +14,8 @@ public static class FileLog
 
     public static string Place => File_;
 
-    // Once per run, before the first line: a log grown too large is put aside (LogFile).
-    private static bool begun;
+    // The writes between two looks at the log's size (LogFile.PutAsideSoon).
+    private static int looks;
 
     public static void Write(string text)
     {
@@ -22,11 +24,7 @@ public static class FileLog
             lock (Gate)
             {
                 Directory.CreateDirectory(Settings.Folder);
-                if (!begun)
-                {
-                    begun = true;
-                    LogFile.PutAside(File_);
-                }
+                LogFile.PutAsideSoon(File_, ref looks);
                 File.AppendAllText(File_, $"{DateTime.Now:HH:mm:ss.fff} {text}{Environment.NewLine}");
             }
         }
