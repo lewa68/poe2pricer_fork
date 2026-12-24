@@ -474,29 +474,62 @@ public static class StatRules
         // The donor drops the implicit of a fractured item from the exact preset: its worth is
         // the fractured base, not the implicit every such base has.
         if (!(preset == Preset.BaseItem && item.IsFractured))
-            foreach (var mod in item.Implicits)
-                if (Row(mod, "implicit", stats, preset, range, consumed, item.IsFractured) is { } implicitRow)
-                    yield return implicitRow;
+            foreach (var row in Rows(item.Implicits.Select(mod => (mod, "implicit", false)).ToArray(),
+                stats, preset, range, consumed, item.IsFractured))
+                yield return row;
+        // The explicits as they are asked for: a flagged item's plain lines ask as fractured,
+        // a Base preset that shows none asks none.
+        var asked = new List<(ItemMod Mod, string Kind, bool Converted)>();
         foreach (var mod in item.Explicits)
         {
-            var kind = mod.Kind;
-            var converted = false;
-            if (kind == "explicit" && missingFractured)
-            {
-                kind = "fractured";
-                converted = true;
-            }
-            else if (kind == "explicit" && preset == Preset.BaseItem && !show)
+            if (mod.Kind == "explicit" && missingFractured)
+                asked.Add((mod, "fractured", true));
+            else if (mod.Kind == "explicit" && preset == Preset.BaseItem && !show)
                 continue;
-            if (Row(mod, kind, stats, preset, range, consumed, item.IsFractured, converted) is { } explicitRow)
-                yield return explicitRow;
+            else
+                asked.Add((mod, mod.Kind, false));
         }
-        foreach (var mod in item.Enchants)
-            if (Row(mod, "enchant", stats, preset, range, consumed, item.IsFractured) is { } enchantRow)
-                yield return enchantRow;
-        foreach (var mod in item.Runes)
-            if (Row(mod, "rune", stats, preset, range, consumed, item.IsFractured) is { } runeRow)
-                yield return runeRow;
+        foreach (var row in Rows(asked, stats, preset, range, consumed, item.IsFractured))
+            yield return row;
+        foreach (var row in Rows(item.Enchants.Select(mod => (mod, "enchant", false)).ToArray(),
+            stats, preset, range, consumed, item.IsFractured))
+            yield return row;
+        foreach (var row in Rows(item.Runes.Select(mod => (mod, "rune", false)).ToArray(),
+            stats, preset, range, consumed, item.IsFractured))
+            yield return row;
+    }
+
+    // The rows of the item's lines. A row whose lines the site does not know may be the two
+    // halves of a long mod the game wrapped over two lines (the parser keeps them as they
+    // came, for some mods stand on two lines of their own right): joined back the two match
+    // one stat of the site, and one row goes out for them - the next line stands down for it.
+    private static IEnumerable<StatRow> Rows(IReadOnlyList<(ItemMod Mod, string Kind, bool Converted)> mods,
+        TradeStats stats, Preset preset, int range, HashSet<string> consumed, bool itemFractured)
+    {
+        for (var i = 0; i < mods.Count; i++)
+        {
+            var (mod, kind, converted) = mods[i];
+            var row = Row(mod, kind, stats, preset, range, consumed, itemFractured, converted);
+            if (row is null)
+                continue;
+            if (row.Ids.Count == 0 && i + 1 < mods.Count)
+            {
+                var joined = mod with
+                {
+                    Text = mod.Text + " " + mods[i + 1].Mod.Text,
+                    Values = mod.Values.Concat(mods[i + 1].Mod.Values).ToArray(),
+                    RollRange = mod.RollRange is { Length: > 0 } first ? first : mods[i + 1].Mod.RollRange ?? "",
+                };
+                var joinedRow = Row(joined, kind, stats, preset, range, consumed, itemFractured, converted);
+                if (joinedRow is { Ids.Count: > 0 })
+                {
+                    yield return joinedRow;
+                    i++;
+                    continue;
+                }
+            }
+            yield return row;
+        }
     }
 
     private static StatRow? Row(ItemMod mod, string kind, TradeStats stats, Preset preset, int range, HashSet<string> consumed, bool itemFractured, bool converted = false)

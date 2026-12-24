@@ -385,4 +385,40 @@ internal static class ParserSamples
         --------
         Stack Size: 1/5
         """;
+
+    // A long mod the game wrapped over two lines: the tail has no number of its own and
+    // belongs to the mod before it - the plain and the advanced formats alike.
+    public static string WrappedRingPlain => """
+        Item Class: Rings
+        Rarity: Rare
+        Doom Coil
+        Gold Ring
+        --------
+        Item Level: 68
+        --------
+        +8% to all Elemental Resistances
+        --------
+        10% chance to revive one of your Persistent Minions when you kill an
+        enemy affected by Abyssal Wasting
+        --------
+        +55 to maximum Life
+
+        """;
+
+    public static string WrappedRingAdvanced => """
+        Item Class: Rings
+        Rarity: Rare
+        Doom Coil
+        Gold Ring
+        --------
+        Item Level: 68
+        --------
+        { Prefix Modifier "Reviving" (Tier: 1) - Minions, Abyss }
+        10% chance to revive one of your Persistent Minions when you kill an
+        enemy affected by Abyssal Wasting
+        --------
+        { Suffix Modifier "of Life" (Tier: 3) - Life }
+        +55 to maximum Life
+
+        """;
 }

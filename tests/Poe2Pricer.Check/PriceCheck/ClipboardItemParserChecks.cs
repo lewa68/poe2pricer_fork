@@ -311,6 +311,30 @@ public static class ClipboardItemParserChecks
         That.Equal("Uncut Skill Gem (Level 19)", uncut.BaseType);
     }
 
+    // The game wraps a long mod over two lines. The plain format: the digit-less tail joins
+    // the mod before it right in the parser. The advanced format: some mods stand on two
+    // lines of their own right, so the parser keeps them as they came - and the rules join
+    // the two back when the two alone match no stat of the site and the two joined do.
+    [Fact]
+    public static void AWrappedLongModIsJoinedBack()
+    {
+        var plain = That.NotNull(ClipboardItemParser.Parse(ParserSamples.WrappedRingPlain), "the plain text");
+        That.Equal(1, plain.Implicits.Count, "the implicit section stays the implicit one");
+        That.Equal(2, plain.Explicits.Count, "the wrapped mod is one mod, its tail joined");
+        That.Equal("10% chance to revive one of your Persistent Minions when you kill an enemy affected by Abyssal Wasting", plain.Explicits[0].Text);
+        That.Equal(new double[] { 10 }.Select(value => value), plain.Explicits[0].Values.Select(value => value));
+        That.Equal("+55 to maximum Life", plain.Explicits[1].Text);
+
+        var advanced = That.NotNull(ClipboardItemParser.Parse(ParserSamples.WrappedRingAdvanced), "the advanced text");
+        That.Equal(3, advanced.Explicits.Count, "the parser keeps the lines as they came: the wrap's tail is a line of its own");
+        var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+        var rows = StatRules.WithPreset(advanced, stats, 10, Preset.Pseudo);
+        var revive = rows.Where(row => row.Text.Contains("Abyssal Wasting")).ToArray();
+        That.Equal(1, revive.Length, "the wrapped mod asks as one line");
+        That.Equal("10% chance to revive one of your Persistent Minions when you kill an enemy affected by Abyssal Wasting", revive[0].Text);
+        That.True(revive[0].Ids.Count > 0, "the joined line matches the site's stat");
+    }
+
     // A unique the game copies with the typographic apostrophe in its name and a word-only
     // implicit: the name comes out the plain way the site knows it, and the implicit line
     // stands on its own - whatever the item, the text is brought to the site's way once.

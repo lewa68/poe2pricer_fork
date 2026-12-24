@@ -241,30 +241,57 @@ public static partial class ClipboardItemParser
         // With the advanced descriptions off the mod lines of one section belong together: the
         // first such section is the implicit one, the ones after it the explicits.
         var toImplicit = !modsDone && read.Implicits.Count == 0 && read.Explicits.Count == 0;
+        // The game's wrap of a long mod: the digit-less tail joins the mod before it.
+        string? lastRaw = null;
+        List<ItemMod>? target = null;
         foreach (var line in lines)
         {
             if (line.EndsWith("(rune)", StringComparison.OrdinalIgnoreCase))
             {
                 read.Runes.Add(Mod(line, null, null, null, [], "rune"));
                 mods = true;
+                lastRaw = null;
+                target = null;
                 continue;
             }
             if (Flag(line, read) || line.StartsWith("Note:", StringComparison.Ordinal))
+            {
+                lastRaw = null;
+                target = null;
                 continue;
+            }
             var label = Label.Match(line);
             if (label.Success)
             {
                 Property(label.Groups["label"].Value, label.Groups["value"].Value, read);
+                lastRaw = null;
+                target = null;
                 continue;
             }
-            // With the advanced descriptions off a mod line holds a number and no label.
+            // With the advanced descriptions off a mod line holds a number and no label; the
+            // digit-less tail of a wrapped mod carries none and joins the mod before it.
             if (line.Any(char.IsDigit))
             {
                 if (toImplicit)
+                {
                     read.Implicits.Add(Mod(line, null, null, null, [], "implicit"));
+                    target = read.Implicits;
+                }
                 else
+                {
                     read.Explicits.Add(Mod(line, null, null, null, [], ModKind(line, "explicit")));
+                    target = read.Explicits;
+                }
+                lastRaw = line;
                 mods = true;
+            }
+            else if (lastRaw is not null && target is not null)
+            {
+                lastRaw += " " + line;
+                target.RemoveAt(target.Count - 1);
+                target.Add(toImplicit
+                    ? Mod(lastRaw, null, null, null, [], "implicit")
+                    : Mod(lastRaw, null, null, null, [], ModKind(lastRaw, "explicit")));
             }
         }
         return mods;
