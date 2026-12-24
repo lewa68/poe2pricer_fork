@@ -310,4 +310,23 @@ public static class ClipboardItemParserChecks
         That.Equal(ItemRarity.Currency, uncut.Rarity);
         That.Equal("Uncut Skill Gem (Level 19)", uncut.BaseType);
     }
+
+    // A unique the game copies with the typographic apostrophe in its name and a word-only
+    // implicit: the name comes out the plain way the site knows it, and the implicit line
+    // stands on its own - whatever the item, the text is brought to the site's way once.
+    [Fact]
+    public static void ATypographicApostropheAndAWordOnlyImplicitParse()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.OrosSacrifice), "the text is an item");
+        That.Equal(ItemRarity.Unique, item.Rarity);
+        That.Equal("Two Hand Swords", item.ItemClass);
+        That.Equal("Oro's Sacrifice", item.Name, "the plain apostrophe, as the trade site and the book spell it");
+        That.Equal("Twilight Longsword", item.BaseType);
+        That.Equal(1, item.Implicits.Count, "the word-only implicit is one implicit");
+        That.Equal("Bejewelled", item.Implicits[0].Text);
+        That.Equal("implicit", item.Implicits[0].Kind);
+        That.Equal(0, item.Implicits[0].Values.Count, "a word carries no numbers");
+        That.Equal(6, item.Explicits.Count, "the unique's own mods, the granted skill not among them");
+        That.False(item.Explicits.Any(mod => mod.Text.Contains("Infernal Step")), "the granted skill is not a mod line");
+    }
 }

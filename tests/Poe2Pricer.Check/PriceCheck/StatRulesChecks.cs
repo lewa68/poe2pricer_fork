@@ -681,4 +681,37 @@ public static class StatRulesChecks
         That.True(queries[1].Json.Contains("\"name\":\"Grim Band\""), "the picked unique's name");
         That.True(queries[1].Json.Contains("\"identified\":{\"option\":\"false\"}"), "searched closed");
     }
+
+    // A unique the game copies with the typographic apostrophe in its name: the site is asked
+    // by the plain one (it takes no other), and the word-only implicit - Bejewelled, the
+    // jewel-socket variant - is a line of its own that a tick takes into the search.
+    [Fact]
+    public static void AUniqueWithATypographicApostropheAndAWordOnlyImplicitSearches()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.OrosSacrifice), "the sword");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.Pseudo);
+
+        var bejewelled = That.NotNull(rows.FirstOrDefault(row => row.Text == "Bejewelled"), "the implicit line");
+        That.Equal("implicit", bejewelled.Type);
+        That.Equal("implicit.stat_3776010149", bejewelled.Ids[0], "the site knows the word-only implicit");
+        That.False(bejewelled.Selected, "the implicit starts unticked, as EE2's quick preset leaves it");
+
+        var model = new PriceCheckModel
+        {
+            Item = item,
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (query, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+        };
+        model.Open(10);
+        // The tick goes through the model's own command, as the window's click does.
+        var ticked = That.NotNull(model.Rows.FirstOrDefault(row => row.Text == "Bejewelled"), "the row in the window");
+        model.ToggleCommand.Execute(ticked);
+        That.True(ticked.Selected, "the Bejewelled line is ticked");
+        var taken = model.Rows.Where(row => !row.Hidden).Select(row => row.Taken()).ToArray();
+        var query = StatRules.Query(item, taken);
+        That.True(query.Json.Contains("\"name\":\"Oro\\u0027s Sacrifice\""), "the name the site takes, with the plain apostrophe (the JSON writer escapes it, the site decodes it back)");
+        That.True(query.Json.Contains("\"type\":\"Twilight Longsword\""), "on its base");
+        That.True(query.Json.Contains("\"id\":\"implicit.stat_3776010149\""), "the ticked Bejewelled line goes into the search");
+    }
 }

@@ -26,7 +26,11 @@ public static partial class ClipboardItemParser
     {
         if (string.IsNullOrWhiteSpace(text))
             return null;
-        var sections = Sections(text.Replace("\r\n", "\n").Split('\n'));
+        // The game writes its apostrophes the typographic way ("Oro's Sacrifice"); the trade
+        // site and poe.ninja know the names, the bases and the stats by the plain one, so the
+        // text is brought to it before anything else reads it - whatever the item.
+        var plain = text.Replace("\u2019", "'").Replace("\u2018", "'");
+        var sections = Sections(plain.Replace("\r\n", "\n").Split('\n'));
         if (sections.Count == 0)
             return null;
 

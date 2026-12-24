@@ -241,6 +241,47 @@ internal static class ParserSamples
         +31(31-35)% to Fire Resistance
         """;
 
+    // A unique as the game copies it: the typographic apostrophe in its name ("Oro's"), a
+    // word-only implicit (Bejewelled, the jewel-socket variant) and a granted skill between
+    // the implicit and the unique's own mods.
+    public static string OrosSacrifice => """
+        Item Class: Two Hand Swords
+        Rarity: Unique
+        Oro’s Sacrifice
+        Twilight Longsword
+        --------
+        Fire Damage: 241-369 (fire)
+        Critical Hit Chance: 5.00%
+        Attacks per Second: 1.53 (augmented)
+        --------
+        Requires: Level 54, 62 (unmet) Str, 44 Dex
+        --------
+        Sockets: J
+        --------
+        Item Level: 80
+        --------
+        { Implicit Modifier }
+        Bejewelled
+        --------
+        Grants Skill: Level 18 Infernal Step
+        --------
+        { Unique Modifier — Damage, Physical, Attack }
+        No Physical Damage
+        { Unique Modifier — Damage, Elemental, Fire, Attack }
+        Adds 241(234-268) to 369(332-410) Fire Damage
+        { Unique Modifier — Attack, Speed }
+        22(14-22)% increased Attack Speed
+        { Unique Modifier — Elemental, Fire, Ailment }
+        Hits with this Weapon always Ignite targets that are on Full Life — Unscalable Value
+        { Unique Modifier — Damage, Elemental, Fire }
+        Gain 12% of Damage as Extra Fire Damage per Sacrificial Flame
+        { Unique Modifier }
+        Gain 1 Frenzy Charge every 1 second while at maximum Sacrificial Flame
+        --------
+        Oro stepped forward. The field ahead shifted into a roiling caldera.
+
+        """;
+
     public static string SkillGem => """
         Item Class: Skill Gems
         Rarity: Gem
