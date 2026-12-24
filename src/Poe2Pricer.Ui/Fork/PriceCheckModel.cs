@@ -260,9 +260,9 @@ public sealed class PriceCheckModel : ObservableObject
 
     public required ClipboardItem Item { get; init; }
 
-    // The poe.ninja price of the stackable currency (a rune, a soul core, an omen, an uncut
-    // gem): the trade is not asked at all — one price, no rolls, and there in a moment
-    // instead of a search. Null: ask the trade as always.
+    // The poe.ninja price of what is not equipment and not a jewel (a currency, a rune, an
+    // omen, a gem, a unique flask or tablet): the trade is not asked at all — one price, no
+    // rolls, and there in a moment instead of a search. Null: ask the trade as always.
     public string? NinjaPrice { get; init; }
 
     public required TradeStats Stats { get; init; }
@@ -810,8 +810,8 @@ public sealed class PriceCheckModel : ObservableObject
 
     public async Task SearchAsync()
     {
-        // The stackable currency's price is poe.ninja's to say: no rolls to tell apart, and
-        // the answer stands there at once.
+        // What is not equipment and not a jewel is poe.ninja's to say: no rolls to tell
+        // apart, and the answer stands there at once.
         if (NinjaPrice is { } ninja)
         {
             Status = ForkTexts.Get("PcNinjaPrice", ninja);

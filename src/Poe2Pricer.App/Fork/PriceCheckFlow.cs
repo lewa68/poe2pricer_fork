@@ -236,18 +236,11 @@ sealed class PriceCheckFlow : IDisposable
         return await client.SearchAsync(name, query, token);
     }
 
-    // The stackable currency's price from poe.ninja, or null: the trade asks for it. The
-    // book is the ritual's own (poe.ninja is read while the program runs); the name is taken
-    // in the language the client runs in.
-    private string? NinjaPriceOf(ClipboardItem item)
-    {
-        if (item.Rarity != ItemRarity.Currency)
-            return null;
-        if (ninja() is not { } book)
-            return null;
-        var language = Poe2Pricer.Core.GameLanguage.Known(gameLanguage());
-        return book.Match(item.BaseType, language) is { } found ? found.Price.TextIn("ex") : null;
-    }
+    // The price from poe.ninja for what is not equipment or a jewel, or null: the trade
+    // asks for it. The book is the ritual's own (poe.ninja is read while the program runs);
+    // the name is taken in the language the client runs in.
+    private string? NinjaPriceOf(ClipboardItem item) =>
+        NinjaPrice.Of(ninja(), item, Poe2Pricer.Core.GameLanguage.Known(gameLanguage()));
 
     public void Dispose()
     {
