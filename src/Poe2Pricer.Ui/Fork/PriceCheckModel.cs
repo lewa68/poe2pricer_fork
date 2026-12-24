@@ -341,14 +341,17 @@ public sealed class PriceCheckModel : ObservableObject
     public IRelayCommand HiddenCommand { get; }
 
     // The plate's search: on - the exact base is asked for, the name and the category are
-    // not. The plate shows it with the gold frame. A rare's plate shows the rare's own name,
-    // not the base, so there is no base search for it.
+    // not. The plate shows it with the gold frame. Only where the name line is the base: a
+    // rare's plate shows the rare's own name, and a magic item's one line carries its
+    // affixes' words around the base, so there is no base search for either.
     private bool byBase;
 
-    // The plate's base search needs the plate to name the base and the query to be free to
-    // ask for it: a rare's plate shows the rare's own name, not the base, and a closed unique
-    // is asked for by its pick - the name with the identified filter off - not by the base.
-    public bool CanSearchBase => Item.Rarity != ItemRarity.Rare && !Picking;
+    // The plate's base search needs the plate to name the base, and the name line to be it:
+    // a unique's second line is its base, and whatever has a single name line is its own base
+    // (a normal item, a gem, a currency). A rare's plate shows the rare's own name, a magic
+    // item's one line carries its affixes' words around the base - the base cannot be told
+    // from it - and a closed unique is asked for by its pick, not by the base alone.
+    public bool CanSearchBase => Item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic) && !Picking;
 
     public Cursor? PlateCursor => CanSearchBase ? Cursors.Hand : null;
 

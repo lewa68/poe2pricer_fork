@@ -24,7 +24,9 @@ public sealed record PriceOptions
     public string Rarity { get; init; } = "";
 
     // The plate's search: the exact base type is asked for, the name and the category are not.
-    // Only when the plate names the base: a rare's plate shows the rare's own name, not its base.
+    // Only where the name line is the base: the second line of a unique's name, the only line
+    // of whatever has one. A rare's plate shows the rare's own name, and a magic item's one
+    // line carries its affixes' words around the base, so neither is searched by base.
     public bool ByBase { get; init; }
 
     // The picked unique's name: asked for by name on the checked base, unidentified.
@@ -99,10 +101,13 @@ internal static class PriceQueryBuild
             query["type"] = item.BaseType;
             Set(filters, "type_filters.filters.rarity.option", "unique");
         }
-        else if (ask.ByBase && item.Rarity != ItemRarity.Rare)
+        else if (ask.ByBase && item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic))
         {
-            // The plate's search: the exact base, the name and the category are not asked for.
-            // A rare's plate shows its own name, not the base, so rares are not asked by base.
+            // The plate's search: the exact base - the second line of the item's name when
+            // there are two, the only line when there is one. The name and the category are
+            // not asked for. A rare's plate shows its own name and a magic item's one line
+            // carries its affixes' words around the base (the site would take the whole line
+            // for an unknown type), so neither is asked by base.
             query["type"] = item.BaseType;
         }
         else if (item.Rarity == ItemRarity.Gem)

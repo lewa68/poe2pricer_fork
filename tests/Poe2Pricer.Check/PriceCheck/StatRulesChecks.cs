@@ -283,15 +283,24 @@ public static class StatRulesChecks
     }
 
     [Fact]
-    public static void ThePlateSearchAsksForTheExactBaseButNeverForARare()
+    public static void ThePlateSearchAsksForTheExactBaseButNeverForARareOrAMagicItem()
     {
-        // A rare's plate shows the rare's own name, not its base: no base search for rares.
+        // A rare's plate shows the rare's own name, and a magic item's one name line carries
+        // its affixes' words around the base - the base cannot be told from it. Neither is
+        // searched by base from the plate: the site would take the whole magic line for an
+        // unknown type and refuse the search.
         var rare = SampleRing.Make();
         var rows = StatRules.WithPreset(rare, Site(), 10, Preset.Pseudo);
         var query = StatRules.Query(rare, rows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
         That.True(query.Json.Contains("\"category\":{\"option\":\"accessory.ring\"}"), "a rare stays with its category");
         That.False(query.Json.Contains("\"type\":\"Gold Ring\""), "the rare is not asked by its base");
         That.False(query.Json.Contains("\"name\""), "the rare's name is not asked for either");
+
+        var magic = That.NotNull(ClipboardItemParser.Parse(ParserSamples.MagicMace), "the magic mace");
+        var magicRows = StatRules.WithPreset(magic, Site(), 10, Preset.Pseudo);
+        var magicQuery = StatRules.Query(magic, magicRows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
+        That.True(magicQuery.Json.Contains("\"category\":{\"option\":\"weapon.twomace\"}"), "a magic item stays with its category");
+        That.False(magicQuery.Json.Contains("\"type\":\"Crackling Temple Maul of the Brute\""), "the whole magic name line is not asked for as the base");
 
         var rareModel = new PriceCheckModel
         {
@@ -307,10 +316,22 @@ public static class StatRulesChecks
         rareModel.PlateCommand.Execute(null);
         That.False(rareModel.ByBase, "a click on the rare's name plate leaves the base search off");
 
+        var magicModel = new PriceCheckModel
+        {
+            Item = magic,
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (_, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+        };
+        magicModel.Open(10);
+        That.False(magicModel.CanSearchBase, "a magic item has no base search on the plate either");
+        magicModel.PlateCommand.Execute(null);
+        That.False(magicModel.ByBase, "a click on the magic item's name plate leaves the base search off");
+
         var unique = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = "The Nameless Ring" };
         var uniqueRows = StatRules.WithPreset(unique, Site(), 10, Preset.Pseudo);
         var uniqueQuery = StatRules.Query(unique, uniqueRows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
-        That.True(uniqueQuery.Json.Contains("\"type\":\"Gold Ring\""), "a unique's plate names its base: the exact base is asked for");
+        That.True(uniqueQuery.Json.Contains("\"type\":\"Gold Ring\""), "a unique's plate names its base: the second line of the name is asked for");
         That.False(uniqueQuery.Json.Contains("\"name\":\"The Nameless Ring\""), "the unique's name is dropped");
         That.False(uniqueQuery.Json.Contains("\"term\""), "and no term either");
 

@@ -329,8 +329,10 @@
       <Border Height="1" Background="{StaticResource LineSoft}" Margin="0,4,0,0"/>
 
       <!-- The item's name, upper case, on the plate: a click asks the site for exactly this
-           base - the gold frame stands while that search is on. A rare's plate shows its own
-           name, not the base, so it carries no hand and no base search. -->
+           base - the second line of the name when there are two, the only line when there is
+           one - and the gold frame stands while that search is on. A rare's plate shows its
+           own name and a magic item's one line carries its affixes' words, so neither carries
+           the hand nor the base search. -->
       <Border CornerRadius="3" Padding="8,5" Margin="0,6,0,0" Background="#0D1522"
               Cursor="{Binding PlateCursor, Mode=OneWay}" ToolTip="{Binding PlateTip, Mode=OneWay}">
         <Border.Style>
