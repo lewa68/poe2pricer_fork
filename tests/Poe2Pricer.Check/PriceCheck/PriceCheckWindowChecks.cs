@@ -186,11 +186,52 @@ public static class PriceCheckWindowChecks
             That.NotNull(unid.UnidentifiedNote, "the closed unique says it is closed");
             That.False(unid.UnidentifiedNote!.Contains('['), $"the note is a real text ({unid.UnidentifiedNote})");
             var before = unid.UnidentifiedNote;
-            unid.PickCommand.Execute(unid.Listings[0]);
+            That.Equal(1, unid.UniqueChoices.Count, "the base's uniques stand in the picker's grid");
+            unid.PickUniqueCommand.Execute(unid.UniqueChoices[0]);
             unid.SearchAsync().GetAwaiter().GetResult();
             That.NotNull(unid.HeaderIcon, "the picked unique's picture is at the name");
             That.True(unid.UnidentifiedNote != before, "after the pick the note says the prices are the unidentified ones'");
             That.Null(identified.UnidentifiedNote, "an identified unique says nothing of the kind");
+        }));
+    }
+
+    // The picker's grid of a closed unique of a base with more than one: the base's uniques
+    // laid out in the window, and nothing searched while none of them is picked.
+    [Fact]
+    public static void ThePickerGridOfAClosedUniqueIsDrawn()
+    {
+        ForkFolder.With(() => RunOnTheWindowThread(() =>
+        {
+            var stats = TradeStats.FromApi(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "trade-stats-sample.json")));
+            var asked = 0;
+            var model = new PriceCheckModel
+            {
+                Item = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, BaseType = "Shortsword", Unidentified = true },
+                Stats = stats,
+                League = () => "Standard",
+                Search = (query, _) => { asked++; return Task.FromResult(new PriceSearch(1, [], "search-" + asked)); },
+                BaseUniques =
+                [
+                    new UnidentifiedUnique("Redbeak", "Redbeak", ""),
+                    new UnidentifiedUnique("Bluetongue", "Bluetongue", ""),
+                ],
+            };
+            model.Open(10);
+            var window = new PriceCheckWindow();
+            window.ShowFor(model, new System.Windows.Point(40, 40));
+            try
+            {
+                That.Equal(2, window.UniqueGrid.Items.Count, "the base's uniques stand in the picker's grid");
+                That.True(window.UniqueGrid.Visibility == System.Windows.Visibility.Visible, "the grid is shown");
+                window.UpdateLayout();
+                That.Equal(0, asked, "nothing is searched while the unique is not picked");
+                if (Environment.GetEnvironmentVariable("FORK_PICTURE") is { Length: > 0 } file)
+                    Write(window, file);
+            }
+            finally
+            {
+                window.Close();
+            }
         }));
     }
 

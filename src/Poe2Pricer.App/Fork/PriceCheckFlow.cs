@@ -180,7 +180,8 @@ sealed class PriceCheckFlow : IDisposable
         }
         var item = ClipboardItemParser.Parse(text);
         // An unidentified unique is priced too: the base is known, and the window asks which
-        // of the base's uniques it is. Everything else unidentified has no stats to go by.
+        // of the base's uniques it is - a grid to pick from, and the pick is searched closed.
+        // Everything else unidentified has no stats to go by.
         if (item is null || (item.Unidentified && item.Rarity != ItemRarity.Unique))
             return;
         _ = ShowAsync(item, text);
@@ -199,6 +200,7 @@ sealed class PriceCheckFlow : IDisposable
                 League = () => league() ?? "",
                 Search = (query, token) => SearchAsync(query, token),
                 NinjaPrice = NinjaPriceOf(item),
+                BaseUniques = NinjaUniques.Of(ninja(), item, Poe2Pricer.Core.GameLanguage.Known(gameLanguage())),
             };
             model.PropertyChanged += (_, change) =>
             {

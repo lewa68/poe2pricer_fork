@@ -1,3 +1,4 @@
+using Poe2Pricer.Core.Fork;
 using Poe2Pricer.Core.PriceCheck;
 using Poe2Pricer.Ui.Fork;
 
@@ -567,5 +568,96 @@ public static class StatRulesChecks
         That.Equal(2, model.Rows.Count(row => row.Text == "Recover 2% of Life on Kill"), "two equal lines are shown");
         model.Range = "20";
         That.Equal("20", model.Range, "the tolerance was taken");
+    }
+
+    // A closed (unidentified) unique of a base with more than one unique: nothing is searched
+    // until the player picks one of the grid; the pick is searched closed - by its name on the
+    // checked base with the identified filter off.
+    [Fact]
+    public static void AClosedUniqueOfAManyUniqueBaseIsPickedBeforeAnythingIsSearched()
+    {
+        var queries = new List<PriceQuery>();
+        var searches = 0;
+        var model = new PriceCheckModel
+        {
+            Item = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, BaseType = "Shortsword", Unidentified = true },
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (query, _) => { searches++; queries.Add(query); return Task.FromResult(new PriceSearch(1, [], "search-" + searches)); },
+            BaseUniques =
+            [
+                new UnidentifiedUnique("Redbeak", "Redbeak", "https://web.poecdn.com/redbeak.png"),
+                new UnidentifiedUnique("Bluetongue", "Bluetongue", "https://web.poecdn.com/bluetongue.png"),
+            ],
+        };
+        model.Open(10);
+        That.Equal(2, model.UniqueChoices.Count, "the base's uniques stand in the picker's grid");
+        That.True(model.ShowUniqueChoices, "the grid is shown");
+        model.SearchAsync().GetAwaiter().GetResult();
+        That.Equal(0, searches, "nothing is searched while the unique is not picked");
+        That.Equal(ForkTexts.Get("PcUnidPick"), model.Status, "the window says what is waited for");
+
+        model.PickUniqueCommand.Execute(model.UniqueChoices[1]);
+        That.Equal(0, model.UniqueChoices.Count, "the pick closes the grid");
+        That.Equal(1, searches, "the picked unique is searched at once");
+        That.True(queries[0].Json.Contains("\"name\":\"Bluetongue\""), "by its name");
+        That.True(queries[0].Json.Contains("\"type\":\"Shortsword\""), "on the checked base");
+        That.True(queries[0].Json.Contains("\"identified\":{\"option\":\"false\"}"), "closed, as the item in hand is");
+        That.Equal(ForkTexts.Get("PcUnidPicked"), model.UnidentifiedNote, "the note says the prices are the unidentified ones'");
+    }
+
+    // A base with a single unique: the closed item can only be that one, so it is searched
+    // closed right away - no picker, no first search without the filter.
+    [Fact]
+    public static void AClosedUniqueOfASingleUniqueBaseIsSearchedClosedAtOnce()
+    {
+        var queries = new List<PriceQuery>();
+        var model = new PriceCheckModel
+        {
+            Item = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, Unidentified = true },
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (query, _) => { queries.Add(query); return Task.FromResult(new PriceSearch(1, [], "search-1")); },
+            BaseUniques = [new UnidentifiedUnique("Perandus Seal", "Perandus Seal", "")],
+        };
+        model.Open(10);
+        That.Equal(0, model.UniqueChoices.Count, "a single unique needs no picker");
+        model.SearchAsync().GetAwaiter().GetResult();
+        That.Equal(1, queries.Count, "it is searched at once");
+        That.True(queries[0].Json.Contains("\"name\":\"Perandus Seal\""), "by its name");
+        That.True(queries[0].Json.Contains("\"identified\":{\"option\":\"false\"}"), "closed, without a pick to make");
+    }
+
+    // The book knows nothing of the base: the trade itself is asked once for the base's
+    // uniques, the grid is built out of the answer, and no prices are shown before the pick.
+    [Fact]
+    public static void TheTradeItselfTellsTheUniquesWhenTheBookKnowsNone()
+    {
+        var queries = new List<PriceQuery>();
+        PriceSearch Found() => new(3,
+        [
+            new PriceListing("a", "Perandus Seal", "Gold Ring", 5, "Divine Orb", "seller", "Char", true, "@seller Hi", Icon: "https://web.poecdn.com/perandus.png"),
+            new PriceListing("b", "Perandus Seal", "Gold Ring", 7, "Divine Orb", "seller2", "Char2", true, "@seller2 Hi", Icon: "https://web.poecdn.com/perandus.png"),
+            new PriceListing("c", "Grim Band", "Gold Ring", 9, "Divine Orb", "seller3", "Char3", true, "@seller3 Hi", Icon: "https://web.poecdn.com/grim.png"),
+        ], "search-1");
+        var model = new PriceCheckModel
+        {
+            Item = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, Unidentified = true },
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (query, _) => { queries.Add(query); return Task.FromResult(Found()); },
+        };
+        model.Open(10);
+        model.SearchAsync().GetAwaiter().GetResult();
+        That.Equal(1, queries.Count, "the trade was asked once, only to learn the base's uniques");
+        That.Equal(2, model.UniqueChoices.Count, "the answer's uniques stand in the picker");
+        That.Equal("Perandus Seal", model.UniqueChoices[0].Name);
+        That.False(model.HasListings, "no prices are shown before the pick");
+        That.Equal(ForkTexts.Get("PcUnidPick"), model.Status);
+
+        model.PickUniqueCommand.Execute(model.UniqueChoices[1]);
+        That.Equal(2, queries.Count, "the pick is what is searched");
+        That.True(queries[1].Json.Contains("\"name\":\"Grim Band\""), "the picked unique's name");
+        That.True(queries[1].Json.Contains("\"identified\":{\"option\":\"false\"}"), "searched closed");
     }
 }

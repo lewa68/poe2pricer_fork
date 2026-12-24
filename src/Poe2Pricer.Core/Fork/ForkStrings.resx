@@ -88,7 +88,7 @@
     <value>poe.ninja: {0}</value>
   </data>
   <data name="PcUnidPick" xml:space="preserve">
-    <value>Closed (unidentified) unique - its mods are hidden: pick it in the list by its picture</value>
+    <value>Closed (unidentified) unique - its mods are hidden: pick which of the base's uniques it is, nothing is searched until then</value>
   </data>
   <data name="PcUnidPicked" xml:space="preserve">
     <value>Closed (unidentified) unique - the prices are for the unidentified one</value>

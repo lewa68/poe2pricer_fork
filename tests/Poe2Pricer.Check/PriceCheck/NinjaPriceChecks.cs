@@ -101,4 +101,36 @@ public static class NinjaPriceChecks
         var core = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SoulCore), "the soul core");
         That.Null(NinjaPrice.Of(null, core), "without a book the trade is asked");
     }
+
+    // The book lists the uniques of a base with their art: what the picker of a closed unique
+    // is made of. One line per unique whatever corrupted copies share the name, and a
+    // Runemastered variant is a unique of its own base, not of the plain one.
+    [Fact]
+    public static void TheBookListsTheUniquesOfABaseForThePicker()
+    {
+        var book = new PriceBook("Test");
+        book.UseCurrencyRate(Json("""{"core":{"primary":"divine","rates":{"exalted":10,"divine":1,"chaos":1}}}"""));
+        book.AddUniques(Json(
+            "{\"core\":{\"primary\":\"divine\",\"rates\":{\"exalted\":10,\"divine\":1}},"
+            + "\"lines\":["
+            + "{\"name\":\"Redbeak\",\"baseType\":\"Shortsword\",\"primaryValue\":0.1,\"listingCount\":5,\"corrupted\":false,\"icon\":\"https://web.poecdn.com/redbeak.png\"},"
+            + "{\"name\":\"Redbeak\",\"baseType\":\"Shortsword\",\"primaryValue\":0.2,\"listingCount\":2,\"corrupted\":true,\"icon\":\"https://web.poecdn.com/redbeak.png\"},"
+            + "{\"name\":\"Bluetongue\",\"baseType\":\"Shortsword\",\"primaryValue\":0.3,\"listingCount\":9,\"corrupted\":false,\"icon\":\"https://web.poecdn.com/bluetongue.png\"},"
+            + "{\"name\":\"Mjolner\",\"baseType\":\"Runemastered Torment Club\",\"primaryValue\":5,\"listingCount\":9,\"corrupted\":false}"
+            + "]}"), "UniqueWeapons");
+        var shortsword = book.UniquesOf("Shortsword");
+        That.Equal(2, shortsword.Count, "the base's uniques, one line each");
+        That.Equal("Redbeak", shortsword[0].Name);
+        That.Equal("https://web.poecdn.com/redbeak.png", shortsword[0].Icon, "the unique's art");
+        That.Equal("Bluetongue", shortsword[1].Name);
+        That.Equal(0, book.UniquesOf("Torment Club").Count, "a Runemastered variant is not a unique of the plain base");
+        That.Equal(0, book.UniquesOf("Amulet").Count, "a base the book knows nothing of says so");
+        That.Equal(0, NinjaUniques.Of(null, SampleRing.Make()).Count, "without a book there is nothing to pick from");
+
+        var closed = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = null, BaseType = "Shortsword", Unidentified = true };
+        var picks = NinjaUniques.Of(book, closed);
+        That.Equal(2, picks.Count, "the closed unique of the base is picked between the two");
+        That.Equal("Redbeak", picks[0].English, "the trade site is asked by the English name");
+        That.Equal("Redbeak", picks[0].Shown, "the English client shows the English name");
+    }
 }

@@ -209,10 +209,6 @@ public sealed class PriceCheckListing(PriceListing listing)
 
     private ImageSource? icon;
 
-    // Whether a click on the row prices this listing's unique unidentified: only while the
-    // checked item itself is an unidentified unique.
-    public bool CanPick => listing.Name is { Length: > 0 };
-
     public System.Windows.Media.Brush FrameBrush => listing.Rarity switch
     {
         "Unique" => Frame("#AF6025"),
@@ -231,6 +227,35 @@ public sealed class PriceCheckListing(PriceListing listing)
 
 // One line of the "raises"/"lowers the estimate" lists: the mod's text and its factor.
 public sealed record EstimateSignal(string Text, string Factor);
+
+// One unique of the picker's grid: the name as the game's language shows it (Name), the name
+// the trade site asks for (English) and the unique's art, loaded on first show. A click prices
+// that unique closed.
+public sealed record UniqueChoice(string Shown, string English, string IconUrl)
+{
+    public string Name => Shown;
+
+    private ImageSource? icon;
+
+    public ImageSource? IconImage
+    {
+        get
+        {
+            if (icon is null && IconUrl is { Length: > 0 })
+            {
+                try
+                {
+                    icon = new BitmapImage(new Uri(IconUrl));
+                }
+                catch (UriFormatException)
+                {
+                    // A bad address costs the picture only; the name stands.
+                }
+            }
+            return icon;
+        }
+    }
+}
 
 // One choice of the pickers: what the site names the option by (Id) and what the window
 // calls it (Name).
@@ -264,6 +289,12 @@ public sealed class PriceCheckModel : ObservableObject
     // a rune, an omen, a gem): the trade is not asked at all — one price, no rolls, and
     // there in a moment instead of a search. Null: ask the trade as always.
     public string? NinjaPrice { get; init; }
+
+    // The uniques a closed (unidentified) unique of this base can be, as poe.ninja knows them
+    // (NinjaUniques): the picker's grid is made of them. Empty when the book knows nothing
+    // about the base - the trade itself is asked for the base's uniques then, and the picker
+    // is built out of the answer's listings.
+    public IReadOnlyList<UnidentifiedUnique> BaseUniques { get; init; } = [];
 
     public required TradeStats Stats { get; init; }
 
@@ -314,7 +345,10 @@ public sealed class PriceCheckModel : ObservableObject
     // not the base, so there is no base search for it.
     private bool byBase;
 
-    public bool CanSearchBase => Item.Rarity != ItemRarity.Rare;
+    // The plate's base search needs the plate to name the base and the query to be free to
+    // ask for it: a rare's plate shows the rare's own name, not the base, and a closed unique
+    // is asked for by its pick - the name with the identified filter off - not by the base.
+    public bool CanSearchBase => Item.Rarity != ItemRarity.Rare && !Picking;
 
     public Cursor? PlateCursor => CanSearchBase ? Cursors.Hand : null;
 
@@ -346,12 +380,20 @@ public sealed class PriceCheckModel : ObservableObject
 
     public IRelayCommand<PriceCheckRow> ToggleBoundsCommand { get; }
 
-    // The unidentified unique's mode: the first search lists every unique on the base and a
-    // click on one of them prices that unique unidentified.
+    // The unidentified unique's mode: before the pick the window shows the base's uniques as
+    // a grid to pick one of; a click on a pick prices that unique unidentified.
     public bool Picking => Item.Unidentified && Item.Rarity == ItemRarity.Unique;
 
-    // What the window says of a closed (unidentified) unique: before the pick, that it must
-    // be picked from the list by its picture; after, that the prices are the unidentified
+    // The picker's grid: the uniques a closed unique of this base can be. Stands until one of
+    // them is picked; empty for everything else and after the pick.
+    private IReadOnlyList<UniqueChoice> choices = [];
+
+    public IReadOnlyList<UniqueChoice> UniqueChoices => choices;
+
+    public bool ShowUniqueChoices => choices.Count > 0;
+
+    // What the window says of a closed (unidentified) unique: before the pick, that it must be
+    // picked from the grid by its picture; after, that the prices are the unidentified
     // ones'. Null for anything that is not a closed unique.
     public string? UnidentifiedNote => Item.Unidentified && Item.Rarity == ItemRarity.Unique
         ? ForkTexts.Get(options.Pick.Length == 0 ? "PcUnidPick" : "PcUnidPicked")
@@ -360,7 +402,7 @@ public sealed class PriceCheckModel : ObservableObject
     // The unique's own picture beside the name: the first listing that carries one — the
     // checked unique's art for an identified one, the picked one's art for an unidentified.
     // An unidentified unique before the pick has none: the head shows no name of its own yet,
-    // the base's uniques stand in the list with their pictures to be picked by.
+    // the picker's grid carries the pictures to be picked by.
     public ImageSource? HeaderIcon => headerIcon;
 
     private ImageSource? headerIcon;
@@ -384,7 +426,7 @@ public sealed class PriceCheckModel : ObservableObject
         }
     }
 
-    public IRelayCommand<PriceCheckListing> PickCommand { get; }
+    public IRelayCommand<UniqueChoice> PickUniqueCommand { get; }
 
     public IRelayCommand BroadCommand { get; }
 
@@ -417,13 +459,16 @@ public sealed class PriceCheckModel : ObservableObject
             if (row is not null)
                 row.BoundsOpen = !row.BoundsOpen;
         });
-        PickCommand = new RelayCommand<PriceCheckListing>(row =>
+        PickUniqueCommand = new RelayCommand<UniqueChoice>(choice =>
         {
-            // The unidentified unique: a click on a listing of one of the base's uniques
-            // prices that unique unidentified.
-            if (Picking && row is { CanPick: true })
+            // The closed unique is picked from the grid: that unique is searched - by its
+            // name on the checked base, unidentified.
+            if (Picking && choice is not null)
             {
-                options = options with { Pick = row.Listing.Name };
+                options = options with { Pick = choice.English };
+                choices = [];
+                OnPropertyChanged(nameof(UniqueChoices));
+                OnPropertyChanged(nameof(ShowUniqueChoices));
                 OnPropertyChanged(nameof(UnidentifiedNote));
                 SearchAgain();
             }
@@ -459,6 +504,22 @@ public sealed class PriceCheckModel : ObservableObject
     {
         range = tolerance.ToString(CultureInfo.InvariantCulture);
         MakeCard();
+        // A closed unique is not searched for until it is known which unique it is. The book
+        // knows the base's uniques: a base with one unique is that one and is searched closed
+        // at once, a base with more shows the picker's grid and waits for the pick. Without
+        // the book's word the trade itself is asked for the base's uniques, and the grid is
+        // built out of that answer (Apply).
+        if (Picking && BaseUniques.Count > 0)
+        {
+            if (BaseUniques.Count == 1)
+                options = options with { Pick = BaseUniques[0].English };
+            else
+            {
+                choices = [.. BaseUniques.Select(unique => new UniqueChoice(unique.Shown, unique.English, unique.Icon))];
+                OnPropertyChanged(nameof(UniqueChoices));
+                OnPropertyChanged(nameof(ShowUniqueChoices));
+            }
+        }
         Take(Preset.Pseudo, "quick");
     }
 
@@ -832,6 +893,13 @@ public sealed class PriceCheckModel : ObservableObject
             Status = ForkTexts.Get("PcNinjaPrice", ninja);
             return;
         }
+        // A closed unique of a base with more than one: nothing is asked of the trade until the
+        // player picks which unique it is - the picker's grid says what is waited for.
+        if (Picking && options.Pick.Length == 0 && choices.Count > 0)
+        {
+            Status = ForkTexts.Get("PcUnidPick");
+            return;
+        }
         searching?.Cancel();
         searching?.Dispose();
         searching = new CancellationTokenSource();
@@ -858,6 +926,24 @@ public sealed class PriceCheckModel : ObservableObject
     // thread's to call.
     public void Apply(PriceSearch found)
     {
+        // A closed unique the book knew nothing about: the search was only the way to learn
+        // the base's uniques. The picker's grid is built out of the answer, and nothing of the
+        // prices is shown - the pick is what is searched closed.
+        if (Picking && options.Pick.Length == 0 && found.Listings.Any(listing => listing.Name is { Length: > 0 }))
+        {
+            Listings.Clear();
+            HasListings = false;
+            HasResults = false;
+            SearchId = found.SearchId;
+            choices = [.. found.Listings
+                .Where(listing => listing.Name is { Length: > 0 })
+                .GroupBy(listing => listing.Name, StringComparer.Ordinal)
+                .Select(group => new UniqueChoice(group.Key, group.Key, group.First().Icon))];
+            OnPropertyChanged(nameof(UniqueChoices));
+            OnPropertyChanged(nameof(ShowUniqueChoices));
+            Status = ForkTexts.Get("PcUnidPick");
+            return;
+        }
         HasResults = true;
         Listings.Clear();
         foreach (var listing in found.Listings)

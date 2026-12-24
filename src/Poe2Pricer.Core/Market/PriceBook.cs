@@ -77,6 +77,17 @@ public sealed class PriceBook(string league)
 
     public IReadOnlyDictionary<string, (string Path, string Category)> Images => images;
 
+    // The uniques the book knows by their base type: the name (English, as the trade site asks
+    // for it) and poe.ninja's art of each. A unique counts once, whatever corrupted copies
+    // share its name; Runemastered and Runeforged variants stand on their own base names and
+    // never match a plain base. For the picker of a closed (unidentified) unique.
+    private readonly Dictionary<string, List<(string Name, string Icon)>> uniquesByBase = new(StringComparer.OrdinalIgnoreCase);
+
+    // The uniques of one base type, as the picker of a closed unique shows them. Empty when
+    // the book knows none on that base: the trade itself is asked for them then.
+    public IReadOnlyList<(string Name, string Icon)> UniquesOf(string baseType) =>
+        uniquesByBase.GetValueOrDefault(baseType) ?? [];
+
     // Name read by OCR: exact after folding quotes, else the closest name within 1 edit per
     // 8 letters (OCR of the reward list is clean; a count "1x" read as "lx" at most).
     // A number in a name is not a slip of the reading: a name whose numbers differ is another
@@ -213,6 +224,10 @@ public sealed class PriceBook(string league)
                 g.Key,
                 new(best["primaryValue"]!.GetValue<decimal>() * toDivine, exPerDiv, best["listingCount"]?.GetValue<int>(), category)
             );
+            var baseType = g.First()["baseType"]!.GetValue<string>();
+            var list = uniquesByBase.TryGetValue(baseType, out var had) ? had : uniquesByBase[baseType] = [];
+            if (!list.Any(unique => unique.Name == g.Key))
+                list.Add((g.Key, g.First()["icon"]?.GetValue<string>() ?? ""));
         }
     }
 }

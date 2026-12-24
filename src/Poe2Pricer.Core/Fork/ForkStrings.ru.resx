@@ -88,7 +88,7 @@
     <value>Цена poe.ninja: {0}</value>
   </data>
   <data name="PcUnidPick" xml:space="preserve">
-    <value>Закрытый уник — моды скрыты: выбери его в списке по картинке</value>
+    <value>Закрытый уник — моды скрыты: выбери, какой из уников этой базы у тебя; до выбора поиск не идёт</value>
   </data>
   <data name="PcUnidPicked" xml:space="preserve">
     <value>Закрытый уник: цены за неопознанный</value>
