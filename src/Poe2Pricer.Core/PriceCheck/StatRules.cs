@@ -164,6 +164,9 @@ public static class StatRules
     // groups a mod of another kind may fall back to.
     private static readonly IReadOnlyList<string> ImplicitTypes = ["implicit"];
     private static readonly IReadOnlyList<string> ExplicitTypes = ["explicit", "crafted", "desecrated"];
+    private static readonly IReadOnlyList<string> FracturedTypes = ["fractured", "explicit"];
+    private static readonly IReadOnlyList<string> DesecratedTypes = ["desecrated", "explicit"];
+    private static readonly IReadOnlyList<string> CraftedTypes = ["crafted", "explicit"];
     private static readonly IReadOnlyList<string> EnchantTypes = ["enchant"];
     private static readonly IReadOnlyList<string> RuneTypes = ["rune", "explicit"];
 
@@ -202,7 +205,9 @@ public static class StatRules
         {
             // The unique's own lines go into the search by themselves (the head's numbers do
             // not: nobody filters a unique by its item level).
-            rows = rows.Select(row => row.Type == "explicit" ? row with { Selected = true } : row).ToList();
+            rows = rows.Select(row => row.Type is "explicit" or "fractured" or "desecrated" or "crafted"
+                ? row with { Selected = true }
+                : row).ToList();
         }
         return rows;
     }
@@ -447,7 +452,8 @@ public static class StatRules
     // pre-selected when its mod is of the top two tiers, and taken away when a rule or a
     // property totals it. The Base item preset shows the raw lines instead: the implicits, the
     // enchants and the runes on, the explicits only of a magic item, a jewel or a rare with
-    // fewer than five mods - the donor's exact preset.
+    // fewer than five mods - the donor's exact preset. Fractured, desecrated and crafted mods
+    // keep their own rules (Exiled Exchange 2's create-stat-filters.ts).
     private static IEnumerable<StatRow> Mods(ClipboardItem item, TradeStats stats, int range, Preset preset, HashSet<string> consumed)
     {
         bool Show() =>
@@ -458,42 +464,108 @@ public static class StatRules
             || CategoryOf(item.ItemClass) == "jewel"
             || Affixes(item.Explicits) < 5;
 
-        foreach (var mod in item.Implicits)
-            if (Row(mod, ImplicitTypes, "implicit", stats, preset, range, consumed) is { } implicitRow)
-                yield return implicitRow;
-        if (Show())
-            foreach (var mod in item.Explicits)
-                if (Row(mod, ExplicitTypes, "explicit", stats, preset, range, consumed) is { } explicitRow)
-                    yield return explicitRow;
+        // The item flagged fractured with no mod marked fractured (the game's FracturedItemNoModMarked):
+        // the exact preset turns its explicits into fractured lines, as missing-fractured-rules does.
+        var missingFractured = preset == Preset.BaseItem
+            && item.IsFractured
+            && !item.Explicits.Any(mod => mod.Kind == "fractured");
+        var show = Show();
+
+        // The donor drops the implicit of a fractured item from the exact preset: its worth is
+        // the fractured base, not the implicit every such base has.
+        if (!(preset == Preset.BaseItem && item.IsFractured))
+            foreach (var mod in item.Implicits)
+                if (Row(mod, "implicit", stats, preset, range, consumed, item.IsFractured) is { } implicitRow)
+                    yield return implicitRow;
+        foreach (var mod in item.Explicits)
+        {
+            var kind = mod.Kind;
+            var converted = false;
+            if (kind == "explicit" && missingFractured)
+            {
+                kind = "fractured";
+                converted = true;
+            }
+            else if (kind == "explicit" && preset == Preset.BaseItem && !show)
+                continue;
+            if (Row(mod, kind, stats, preset, range, consumed, item.IsFractured, converted) is { } explicitRow)
+                yield return explicitRow;
+        }
         foreach (var mod in item.Enchants)
-            if (Row(mod, EnchantTypes, "enchant", stats, preset, range, consumed) is { } enchantRow)
+            if (Row(mod, "enchant", stats, preset, range, consumed, item.IsFractured) is { } enchantRow)
                 yield return enchantRow;
         foreach (var mod in item.Runes)
-            if (Row(mod, RuneTypes, "rune", stats, preset, range, consumed) is { } runeRow)
+            if (Row(mod, "rune", stats, preset, range, consumed, item.IsFractured) is { } runeRow)
                 yield return runeRow;
     }
 
-    private static StatRow? Row(ItemMod mod, IReadOnlyList<string> types, string type, TradeStats stats, Preset preset, int range, HashSet<string> consumed)
+    private static StatRow? Row(ItemMod mod, string kind, TradeStats stats, Preset preset, int range, HashSet<string> consumed, bool itemFractured, bool converted = false)
     {
         var key = StatMatcher.Key(mod.Text);
         if (preset == Preset.Pseudo && consumed.Contains(key))
             return null;
-        var ids = Ids(mod, types, stats);
+
+        var tiered = kind is "explicit" or "fractured" or "desecrated" or "crafted";
+        var type = kind;
+        var ids = Ids(mod, TypesOf(kind), stats);
+        bool selected;
+        if (!tiered)
+            selected = preset == Preset.BaseItem;
+        else if (preset == Preset.BaseItem)
+        {
+            // Fractured lines are the ones the exact preset is after: on. Plain explicits only
+            // of the top two tiers and never of a fractured item; desecrated and crafted off.
+            // The converted lines of a flagged item stay off, as the donor leaves them.
+            selected = kind switch
+            {
+                "fractured" => !converted,
+                "explicit" => !itemFractured && mod.Tier is int tier && tier <= 2,
+                _ => false,
+            };
+        }
+        else
+        {
+            // The donor's UI preset (initUiModFilters) turns a fractured, desecrated or crafted
+            // mod that has an explicit variant into the explicit stat; the donor's second,
+            // special-tagged copy of it is the one hidden by hide_for_crafting. Here one line
+            // stands for both: it shows in the quick list and asks the site by the explicit id.
+            if (kind is "fractured" or "desecrated" or "crafted")
+            {
+                var explicitMatch = StatMatcher.Match(stats, mod.Text, ["explicit"]);
+                if (explicitMatch.Count > 0)
+                {
+                    ids = explicitMatch.Select(match => match.Id).ToList();
+                    type = "explicit";
+                }
+            }
+            selected = mod.Tier is int tier && tier <= 2;
+        }
+
         var value = mod.Values.Count > 0 ? mod.Values[0] : double.NaN;
         // "Adds X to Y ..." is asked for by its middle: one min field, the average of the two.
         if (mod.Values.Count >= 2 && mod.Text.StartsWith("Adds", StringComparison.Ordinal))
             value = (mod.Values[0] + mod.Values[1]) / 2;
-        var selected = type == "explicit"
-            ? mod.Tier is int tier && tier <= 2
-            : preset == Preset.BaseItem;
-        var source = type == "explicit"
-            ? (mod.Modifier is { Length: > 0 } name ? name + (mod.Tier is int rank ? " " + rank : "") : "Explicit")
-            : char.ToUpperInvariant(type[0]) + type.Substring(1);
-        var label = type == "explicit"
+        var source = tiered
+            ? (mod.Modifier is { Length: > 0 } name ? name + (mod.Tier is int rank ? " " + rank : "") : Capitalized(kind))
+            : Capitalized(type);
+        var label = tiered
             ? (mod.Affix is "Prefix" or "Suffix" ? mod.Affix[..1] : "") + (mod.Tier is int number ? number.ToString(CultureInfo.InvariantCulture) : "")
             : type switch { "implicit" => "I", "enchant" => "E", "rune" => "R", _ => "" };
         return new StatRow(ids, type, StatMatcher.Clean(mod.Text), value, source, selected, Hidden: false, HiddenWhy: null, Min: Lower(value, range), Max: double.NaN, Preset: preset, TierLabel: label, RollRange: mod.RollRange ?? "");
     }
+
+    private static string Capitalized(string type) => char.ToUpperInvariant(type[0]) + type.Substring(1);
+
+    private static IReadOnlyList<string> TypesOf(string kind) => kind switch
+    {
+        "fractured" => FracturedTypes,
+        "desecrated" => DesecratedTypes,
+        "crafted" => CraftedTypes,
+        "implicit" => ImplicitTypes,
+        "enchant" => EnchantTypes,
+        "rune" => RuneTypes,
+        _ => ExplicitTypes,
+    };
 
     // The trade ids of a line: by the group of its mod, falling back to the groups a mod of
     // another kind may be listed under.

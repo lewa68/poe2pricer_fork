@@ -145,6 +145,38 @@ public static class ClipboardItemParserChecks
         That.Equal(2, item.Explicits[6].Tier);
         That.Equal(new[] { "Damage", "Physical", "Attack" }.Select(tag => tag), item.Explicits[0].Tags.Select(tag => tag));
         That.False(item.Corrupted);
+        That.True(item.IsFractured, "the fractured mod and the Fractured Item flag mark the item");
+        That.Equal("fractured", item.Explicits[0].Kind, "the trailing (fractured) marker marks the line");
+        That.Equal("explicit", item.Explicits[1].Kind, "a line without the marker stays explicit");
+    }
+
+    [Fact]
+    public static void AFracturedItemFlagMarksTheItemWithoutAMarkedMod()
+    {
+        var text = ParserSamples.BowWithRuneAndFractured.Replace(" (fractured)", "", StringComparison.Ordinal);
+        var item = That.NotNull(ClipboardItemParser.Parse(text), "the flagged bow");
+        That.True(item.IsFractured, "the Fractured Item flag alone marks the item");
+        That.Equal("explicit", item.Explicits[0].Kind, "no mod is marked fractured");
+        That.Equal(7, item.Explicits.Count, "the mods are all there");
+    }
+
+    [Fact]
+    public static void APlainFracturedLineKeepsItsKind()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse("""
+            Item Class: Rings
+            Rarity: Rare
+            Doom Coil
+            Gold Ring
+            --------
+            +8% to all Elemental Resistances
+            --------
+            +55(40-49) to maximum Life (fractured)
+            """), "the plain ring");
+        That.True(item.IsFractured);
+        That.Equal(1, item.Implicits.Count, "the first section is the implicit one");
+        That.Equal("fractured", item.Explicits[0].Kind, "the plain line's marker marks it fractured");
+        That.Equal("+55 to maximum Life", item.Explicits[0].Text);
     }
 
     [Fact]
@@ -208,6 +240,11 @@ public static class ClipboardItemParserChecks
         var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Jacket), "the jacket");
         That.Equal(3, item.Explicits.Count, "the three mods of the two-word headers");
         That.Equal(1, item.CraftedCount, "the crafted header is counted");
+        That.True(item.IsFractured, "the fractured header marks the item");
+        That.Equal(
+            new[] { "fractured", "desecrated", "crafted" }.Select(kind => kind),
+            item.Explicits.Select(mod => mod.Kind),
+            "each header keeps its kind");
     }
 
     [Fact]

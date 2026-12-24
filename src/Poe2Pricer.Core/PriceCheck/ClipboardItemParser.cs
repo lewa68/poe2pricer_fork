@@ -17,6 +17,7 @@ public static partial class ClipboardItemParser
         @"^\{\s*(?:(?<extra>[A-Za-z]+)\s+)?(?<kind>[A-Za-z]+)\s+Modifier\b(?<rest>.*)\}$", RegexOptions.Compiled);
     private static readonly Regex HeaderName = new("\"(?<name>[^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex HeaderTier = new(@"\(Tier:\s*(?<tier>\d+)\)", RegexOptions.Compiled);
+    private static readonly Regex Marker = new(@"\(\s*(?<marker>fractured|crafted|desecrated)\s*\)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex DamagePair = new(
         @"(?<min>\d[\d.,]*)\s*[-–]\s*(?<max>\d[\d.,]*)\s*(?:\((?<kind>\w+)\))?", RegexOptions.Compiled);
     private static readonly Regex Label = new(@"^(?<label>[A-Z][\w %]*):\s*(?<value>.*)$", RegexOptions.Compiled);
@@ -98,6 +99,7 @@ public static partial class ClipboardItemParser
             Corrupted = read.Corrupted,
             Unidentified = read.Unidentified,
             CraftedCount = read.Crafted,
+            IsFractured = read.Fractured || read.Explicits.Any(mod => mod.Kind == "fractured"),
             GemLevel = read.GemLevel,
         };
     }
@@ -130,6 +132,7 @@ public static partial class ClipboardItemParser
         public int Sockets;
         public bool Corrupted;
         public bool Unidentified;
+        public bool Fractured;
         public int Crafted;
         public int GemLevel;
     }
@@ -169,14 +172,9 @@ public static partial class ClipboardItemParser
                 var head = Header.Match(line);
                 var kindWord = head.Success ? head.Groups["kind"].Value : "explicit";
                 var extraWord = head.Success ? head.Groups["extra"].Value : "";
-                kind = kindWord switch
-                {
-                    "Implicit" => "implicit",
-                    "Enchant" => "enchant",
-                    _ => "explicit",
-                };
+                kind = HeaderKind(kindWord, extraWord);
                 affix = kindWord is "Prefix" or "Suffix" ? kindWord : null;
-                if (extraWord == "Crafted")
+                if (kind == "crafted")
                     read.Crafted++;
                 modifier = HeaderName.Match(line).Groups["name"].Value is { Length: > 0 } name ? name : null;
                 tier = int.TryParse(HeaderTier.Match(line).Groups["tier"].Value, out var parsed) ? parsed : null;
@@ -185,21 +183,48 @@ public static partial class ClipboardItemParser
             }
             if (line.EndsWith("(rune)", StringComparison.OrdinalIgnoreCase))
             {
-                read.Runes.Add(Mod(line, null, null, null, []));
+                read.Runes.Add(Mod(line, null, null, null, [], "rune"));
                 continue;
             }
-            var mod = Mod(line, affix, modifier, tier, tags);
-            if (kind == "implicit")
+            var lineKind = ModKind(line, kind);
+            var mod = Mod(line, affix, modifier, tier, tags, lineKind);
+            if (lineKind == "implicit")
                 read.Implicits.Add(mod);
-            else if (kind == "enchant")
+            else if (lineKind == "enchant")
                 read.Enchants.Add(mod);
             else
-            {
                 read.Explicits.Add(mod);
-                if (kind == "crafted")
-                    read.Crafted++;
-            }
         }
+    }
+
+    // The kind a header names: Fractured wins over Desecrated and Crafted, as the donor's
+    // parseModInfoLine lets it; Implicit and Enchant stand for their whole section.
+    private static string HeaderKind(string kindWord, string extraWord) => kindWord switch
+    {
+        "Implicit" => "implicit",
+        "Enchant" => "enchant",
+        _ => extraWord switch
+        {
+            "Fractured" => "fractured",
+            "Desecrated" => "desecrated",
+            "Crafted" => "crafted",
+            _ => "explicit",
+        },
+    };
+
+    // The kind of one mod line: its trailing marker ("(fractured)") overrides a plain header;
+    // a Fractured header or marker wins over Desecrated and Crafted.
+    private static string ModKind(string line, string headerKind)
+    {
+        var match = Marker.Match(line);
+        var marker = match.Success ? match.Groups["marker"].Value.ToLowerInvariant() : null;
+        if (headerKind is "implicit" or "enchant")
+            return headerKind;
+        if (headerKind == "fractured" || marker == "fractured")
+            return "fractured";
+        if (headerKind is "desecrated" or "crafted")
+            return headerKind;
+        return marker ?? headerKind;
     }
 
     // A section without headers: the game's numbers, the flags, the rune lines, or - with the
@@ -216,7 +241,7 @@ public static partial class ClipboardItemParser
         {
             if (line.EndsWith("(rune)", StringComparison.OrdinalIgnoreCase))
             {
-                read.Runes.Add(Mod(line, null, null, null, []));
+                read.Runes.Add(Mod(line, null, null, null, [], "rune"));
                 mods = true;
                 continue;
             }
@@ -232,9 +257,9 @@ public static partial class ClipboardItemParser
             if (line.Any(char.IsDigit))
             {
                 if (toImplicit)
-                    read.Implicits.Add(Mod(line, null, null, null, []));
+                    read.Implicits.Add(Mod(line, null, null, null, [], "implicit"));
                 else
-                    read.Explicits.Add(Mod(line, null, null, null, []));
+                    read.Explicits.Add(Mod(line, null, null, null, [], ModKind(line, "explicit")));
                 mods = true;
             }
         }
@@ -342,7 +367,7 @@ public static partial class ClipboardItemParser
     }
 
     // One modifier line, without the roll ranges and the markers, with its numbers.
-    private static ItemMod Mod(string line, string? affix, string? modifier, int? tier, IReadOnlyList<string> tags) =>
+    private static ItemMod Mod(string line, string? affix, string? modifier, int? tier, IReadOnlyList<string> tags, string kind) =>
         new()
         {
             Text = StatMatcher.Clean(line),
@@ -353,6 +378,7 @@ public static partial class ClipboardItemParser
             Tags = tags,
             Augmented = Range.IsMatch(line),
             RollRange = Roll(line),
+            Kind = kind,
         };
 
     // The tier's roll fork out of the raw line ("+55(48-55) to maximum Life" gives "48–55"):
@@ -403,6 +429,8 @@ public static partial class ClipboardItemParser
                 read.Unidentified = true;
                 return true;
             case "Fractured Item":
+                read.Fractured = true;
+                return true;
             case "Mirrored":
             case "Unmodifiable":
                 return true;

@@ -282,20 +282,48 @@ public static class StatRulesChecks
     }
 
     [Fact]
-    public static void ThePlateSearchAsksForTheExactBase()
+    public static void ThePlateSearchAsksForTheExactBaseButNeverForARare()
     {
+        // A rare's plate shows the rare's own name, not its base: no base search for rares.
         var rare = SampleRing.Make();
         var rows = StatRules.WithPreset(rare, Site(), 10, Preset.Pseudo);
         var query = StatRules.Query(rare, rows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
-        That.True(query.Json.Contains("\"type\":\"Gold Ring\""), "the exact base instead of the category");
-        That.False(query.Json.Contains("\"name\""), "the rare's name is not asked for");
-        That.False(query.Json.Contains("\"term\""), "and no term either");
+        That.True(query.Json.Contains("\"category\":{\"option\":\"accessory.ring\"}"), "a rare stays with its category");
+        That.False(query.Json.Contains("\"type\":\"Gold Ring\""), "the rare is not asked by its base");
+        That.False(query.Json.Contains("\"name\""), "the rare's name is not asked for either");
+
+        var rareModel = new PriceCheckModel
+        {
+            Item = rare,
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (_, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+        };
+        rareModel.Open(10);
+        That.False(rareModel.CanSearchBase, "a rare has no base search on the plate");
+        That.Null(rareModel.PlateTip, "and no hint of it");
+        That.Null(rareModel.PlateCursor, "nor the hand");
+        rareModel.PlateCommand.Execute(null);
+        That.False(rareModel.ByBase, "a click on the rare's name plate leaves the base search off");
 
         var unique = SampleRing.Make() with { Rarity = ItemRarity.Unique, Name = "The Nameless Ring" };
         var uniqueRows = StatRules.WithPreset(unique, Site(), 10, Preset.Pseudo);
         var uniqueQuery = StatRules.Query(unique, uniqueRows.Where(row => row.Selected).ToArray(), new PriceOptions { ByBase = true });
-        That.True(uniqueQuery.Json.Contains("\"type\":\"Gold Ring\""), "a unique's base is asked for too");
+        That.True(uniqueQuery.Json.Contains("\"type\":\"Gold Ring\""), "a unique's plate names its base: the exact base is asked for");
         That.False(uniqueQuery.Json.Contains("\"name\":\"The Nameless Ring\""), "the unique's name is dropped");
+        That.False(uniqueQuery.Json.Contains("\"term\""), "and no term either");
+
+        var uniqueModel = new PriceCheckModel
+        {
+            Item = unique,
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (_, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+        };
+        uniqueModel.Open(10);
+        That.True(uniqueModel.CanSearchBase, "a unique's plate is its base");
+        uniqueModel.PlateCommand.Execute(null);
+        That.True(uniqueModel.ByBase, "a click turns the base search on");
     }
 
     // The stackable currency (an omen, a rune, a soul core, an orb): the exact name, and
@@ -344,6 +372,130 @@ public static class StatRulesChecks
         That.Equal("P7", rows.First(row => row.Text == "+110 to maximum Life").TierLabel, "the fractured prefix keeps its tier label");
         That.Equal("P2", rows.First(row => row.Text == "+126 to Evasion Rating").TierLabel, "the desecrated prefix keeps its tier label");
         That.Equal("S3", rows.First(row => row.Text == "+31% to Fire Resistance").TierLabel, "the crafted suffix keeps its tier label");
+    }
+
+    [Fact]
+    public static void FracturedModsAreAskedByTheirOwnStatGroupInTheBaseItemPreset()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithRuneAndFractured), "the bow");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.BaseItem);
+
+        var adds = That.NotNull(rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "the fractured line");
+        That.Equal("fractured", adds.Type);
+        That.Equal("fractured.stat_1940865751", adds.Ids[0], "the site's fractured stat");
+        That.True(adds.Selected, "a fractured line goes into the exact search");
+        That.False(adds.Hidden);
+        That.Equal("P1", adds.TierLabel, "the fractured prefix keeps its tier label");
+        That.False(rows.Any(row => row.Type == "implicit"), "the implicit is left out of a fractured item's exact preset");
+        That.Null(rows.FirstOrDefault(row => row.Text == "134% increased Physical Damage"), "the plain explicits stay out of a rare's exact preset of five affixes and more");
+
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray());
+        That.True(query.Json.Contains("\"id\":\"fractured.stat_1940865751\""), "the query asks for the fractured stat");
+        That.False(query.Json.Contains("\"fractured_item\""), "a fractured item does not exclude fractured bases");
+    }
+
+    [Fact]
+    public static void AFlaggedFracturedItemWithNoMarkedModTurnsItsExplicitsIntoFracturedLines()
+    {
+        var text = ParserSamples.BowWithRuneAndFractured.Replace(" (fractured)", "", StringComparison.Ordinal);
+        var item = That.NotNull(ClipboardItemParser.Parse(text), "the flagged bow");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.BaseItem);
+
+        var adds = That.NotNull(rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "the converted line");
+        That.Equal("fractured", adds.Type, "the missing-fracture rule converts the explicits to fractured");
+        That.Equal("fractured.stat_1940865751", adds.Ids[0]);
+        That.False(adds.Selected, "the converted lines stay off, as the donor leaves them");
+        That.False(adds.Hidden, "but they stay in the list");
+    }
+
+    [Fact]
+    public static void AJacketShowsItsFracturedDesecratedAndCraftedRules()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Jacket), "the jacket");
+        var rows = StatRules.WithPreset(item, Site(), 10, Preset.BaseItem);
+
+        var life = That.NotNull(rows.FirstOrDefault(row => row.Text == "+110 to maximum Life"), "the fractured prefix");
+        That.Equal("fractured", life.Type);
+        That.Equal("fractured.stat_3299347043", life.Ids[0]);
+        That.True(life.Selected, "the fractured prefix is what the exact preset is after");
+        That.False(life.Hidden);
+
+        var evasion = That.NotNull(rows.FirstOrDefault(row => row.Text == "+126 to Evasion Rating"), "the desecrated prefix");
+        That.Equal("desecrated", evasion.Type);
+        That.Equal("desecrated.stat_2144192055", evasion.Ids[0]);
+        That.False(evasion.Selected, "a desecrated line stays out of the search");
+        That.False(evasion.Hidden, "but stays in the list");
+
+        var fire = That.NotNull(rows.FirstOrDefault(row => row.Text == "+31% to Fire Resistance"), "the crafted suffix");
+        That.Equal("crafted", fire.Type);
+        That.Equal("crafted.stat_3372524247", fire.Ids[0]);
+        That.False(fire.Selected, "a crafted line stays out of the search");
+
+        var query = StatRules.Query(item, rows.Where(row => row.Selected).ToArray());
+        That.True(query.Json.Contains("\"id\":\"fractured.stat_3299347043\""), "the fractured life is asked for");
+        That.False(query.Json.Contains("desecrated.stat_"), "not the desecrated line");
+        That.False(query.Json.Contains("crafted.stat_"), "nor the crafted one");
+    }
+
+    [Fact]
+    public static void CraftedKindsWithAnExplicitVariantAreAskedAsExplicitInTheQuickPreset()
+    {
+        var jacket = That.NotNull(ClipboardItemParser.Parse(ParserSamples.Jacket), "the jacket");
+        var jacketRows = StatRules.WithPreset(jacket, Site(), 10, Preset.Pseudo);
+        That.True(That.NotNull(jacketRows.FirstOrDefault(row => row.Text == "+110 total maximum Life"), "the life total").Selected, "the fractured life feeds the life total");
+
+        var evasion = That.NotNull(jacketRows.FirstOrDefault(row => row.Text == "+126 to Evasion Rating"), "the desecrated line");
+        That.False(evasion.Hidden, "the quick list keeps the line, as the donor's explicit-converted filter does");
+        That.Equal("explicit", evasion.Type, "with an explicit variant it is asked as the explicit stat");
+        That.Equal("explicit.stat_2144192055", evasion.Ids[0]);
+        That.True(evasion.Selected, "the top two tier line is ticked");
+        That.True(That.NotNull(jacketRows.FirstOrDefault(row => row.Text == "+31% total Elemental Resistance"), "the elemental total").Selected);
+
+        var bow = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithRuneAndFractured), "the bow");
+        var bowRows = StatRules.WithPreset(bow, Site(), 10, Preset.Pseudo);
+        var adds = That.NotNull(bowRows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "the fractured line");
+        That.False(adds.Hidden);
+        That.Equal("explicit", adds.Type);
+        That.Equal("explicit.stat_1940865751", adds.Ids[0]);
+        That.True(adds.Selected, "the fractured top-tier line comes pre-ticked");
+    }
+
+    [Fact]
+    public static void TheExactSearchOfAPlainItemAsksForNoFracturedBase()
+    {
+        var item = SampleRing.Make();
+        var exact = StatRules.Query(item, StatRules.WithPreset(item, Site(), 10, Preset.BaseItem).Where(row => row.Selected).ToArray());
+        That.True(exact.Json.Contains("\"fractured_item\":{\"option\":\"false\"}"), "the exact preset excludes fractured bases");
+        var quick = StatRules.Query(item, StatRules.WithPreset(item, Site(), 10, Preset.Pseudo).Where(row => row.Selected).ToArray());
+        That.False(quick.Json.Contains("\"fractured_item\""), "the quick preset does not ask for a non-fractured base");
+    }
+
+    [Fact]
+    public static void TheQuickPresetKeepsTheFracturedModAndTheBasePresetRaisesByTheFracturedTier()
+    {
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithRuneAndFractured), "the bow");
+        var model = new PriceCheckModel
+        {
+            Item = item,
+            Stats = Site(),
+            League = () => "Standard",
+            Search = (_, _) => Task.FromResult(new PriceSearch(1, [], "search-1")),
+        };
+        model.Open(10);
+        var quick = That.NotNull(model.Rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "the fractured line shows in the quick list");
+        That.Equal("explicit", quick.Stat.Type, "the quick preset asks for its explicit variant");
+        That.True(quick.Selected, "the fractured top-tier line is ticked");
+        That.True(model.HasRaises, "the fractured tier 1 raises the estimate in the quick preset too");
+        model.SuggestCommand.Execute(null);
+        That.True(That.NotNull(model.Rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "still there").Selected, "the suggestion keeps the fractured line");
+
+        model.BaseCommand.Execute(null);
+        var adds = That.NotNull(model.Rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "the fractured line stands in the base preset");
+        That.Equal("fractured", adds.Stat.Type);
+        That.True(adds.Selected, "the fractured line is ticked");
+        That.True(model.HasRaises, "the fractured tier 1 raises the estimate");
+        model.SuggestCommand.Execute(null);
+        That.True(That.NotNull(model.Rows.FirstOrDefault(row => row.Text == "Adds 32 to 59 Physical Damage"), "still there").Selected, "the suggestion keeps the fractured line in the base preset");
     }
 
     [Fact]

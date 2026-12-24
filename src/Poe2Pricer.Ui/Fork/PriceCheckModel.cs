@@ -310,14 +310,23 @@ public sealed class PriceCheckModel : ObservableObject
     public IRelayCommand HiddenCommand { get; }
 
     // The plate's search: on - the exact base is asked for, the name and the category are
-    // not. The plate shows it with the gold frame.
+    // not. The plate shows it with the gold frame. A rare's plate shows the rare's own name,
+    // not the base, so there is no base search for it.
     private bool byBase;
+
+    public bool CanSearchBase => Item.Rarity != ItemRarity.Rare;
+
+    public Cursor? PlateCursor => CanSearchBase ? Cursors.Hand : null;
+
+    public string? PlateTip => CanSearchBase ? ForkTexts.Get("PcTipBase") : null;
 
     public bool ByBase
     {
         get => byBase;
         set
         {
+            if (value && !CanSearchBase)
+                return;
             if (SetProperty(ref byBase, value))
             {
                 options = options with { ByBase = value };
@@ -391,7 +400,11 @@ public sealed class PriceCheckModel : ObservableObject
         CloseCommand = new RelayCommand(() => CloseAsked?.Invoke());
         HiddenCommand = new RelayCommand(() => ShowHidden = !ShowHidden);
         AutoApplyCommand = new RelayCommand(() => AutoApply = !AutoApply);
-        PlateCommand = new RelayCommand(() => ByBase = !ByBase);
+        PlateCommand = new RelayCommand(() =>
+        {
+            if (CanSearchBase)
+                ByBase = !ByBase;
+        });
         ToggleCommand = new RelayCommand<PriceCheckRow>(row =>
         {
             // A click on the chip ticks or unticks the line, as the game's price checks do -
@@ -739,7 +752,8 @@ public sealed class PriceCheckModel : ObservableObject
         "implicit" => 1,
         "enchant" => 1,
         "rune" => 2,
-        "explicit" => line.TierLabel.StartsWith("S", StringComparison.Ordinal) ? 4 : 3,
+        "explicit" or "fractured" or "desecrated" or "crafted" =>
+            line.TierLabel.StartsWith("S", StringComparison.Ordinal) ? 4 : 3,
         _ => 3,
     };
 
@@ -792,14 +806,15 @@ public sealed class PriceCheckModel : ObservableObject
     // lower it. A plain reckoning of our own - no prices per mod are known here (FORK.md).
     private void EstimateSignals()
     {
-        var tiers = all.Where(line => line.Type == "explicit" && !line.Hidden && line.TierLabel.Length > 1).ToList();
-        Raises = [.. tiers.Where(line => line.TierLabel[1..] is "1" or "2")
-            .OrderBy(line => line.TierLabel).Take(4)
-            .Select(line => new EstimateSignal(line.Text, line.TierLabel[1..] == "1" ? "×1.10" : "×1.05"))];
+        var tiers = all.Where(line => (line.Type is "explicit" or "fractured" or "desecrated" or "crafted")
+            && !line.Hidden && line.TierLabel.Length > 1).ToList();
+        var raising = tiers.Where(line => line.TierLabel[1..] is "1" or "2")
+            .OrderBy(line => line.TierLabel).Take(4).ToList();
+        Raises = [.. raising.Select(line => new EstimateSignal(line.Text, line.TierLabel[1..] == "1" ? "×1.10" : "×1.05"))];
         Lowers = [.. tiers.Where(line => line.TierLabel[1..] is "7" or "8")
             .OrderByDescending(line => line.TierLabel).Take(3)
             .Select(line => new EstimateSignal(line.Text, "×0.95"))];
-        suggested = [.. Raises.Select(signal => ("explicit", signal.Text))];
+        suggested = [.. raising.Select(line => (line.Type, line.Text))];
         OnPropertyChanged(nameof(Raises));
         OnPropertyChanged(nameof(Lowers));
         OnPropertyChanged(nameof(HasRaises));

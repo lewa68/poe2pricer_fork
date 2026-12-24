@@ -24,6 +24,7 @@ public sealed record PriceOptions
     public string Rarity { get; init; } = "";
 
     // The plate's search: the exact base type is asked for, the name and the category are not.
+    // Only when the plate names the base: a rare's plate shows the rare's own name, not its base.
     public bool ByBase { get; init; }
 
     // The picked unique's name: asked for by name on the checked base, unidentified.
@@ -98,9 +99,10 @@ internal static class PriceQueryBuild
             query["type"] = item.BaseType;
             Set(filters, "type_filters.filters.rarity.option", "unique");
         }
-        else if (ask.ByBase)
+        else if (ask.ByBase && item.Rarity != ItemRarity.Rare)
         {
             // The plate's search: the exact base, the name and the category are not asked for.
+            // A rare's plate shows its own name, not the base, so rares are not asked by base.
             query["type"] = item.BaseType;
         }
         else if (item.Rarity == ItemRarity.Gem)
@@ -153,6 +155,11 @@ internal static class PriceQueryBuild
         // A buyer does not want a corrupted item unless the one in hand is.
         if (!item.Corrupted)
             Set(filters, "misc_filters.filters.corrupted.option", "false");
+
+        // The exact base preset of a plain item asks for no fractured base: the donor's
+        // create-item-filters sets filters.fractured = false for what is not fractured.
+        if (!item.IsFractured && preset == Preset.BaseItem)
+            Set(filters, "misc_filters.filters.fractured_item.option", "false");
 
         foreach (var row in rows)
         {

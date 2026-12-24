@@ -40,6 +40,11 @@ public sealed record ItemMod
 
     // The tier's own roll fork, as the game shows it ("48–55"); null when it did not.
     public string? RollRange { get; init; }
+
+    // How the game marked the modifier: "explicit", "fractured", "desecrated", "crafted",
+    // "implicit", "enchant" or "rune". A fractured header or a trailing "(fractured)" marker
+    // makes the mod fractured (Exiled Exchange 2's ModifierType).
+    public string Kind { get; init; } = "explicit";
 }
 
 // A damage line: "Physical Damage: 36-61"; "Elemental Damage: 27-36 (fire), 9-13 (cold)"
@@ -107,6 +112,9 @@ public sealed record ClipboardItem
 
     // The crafted modifiers the item holds, by their own headers.
     public int CraftedCount { get; init; }
+
+    // The game marks the item fractured: the "Fractured Item" flag or a fractured modifier.
+    public bool IsFractured { get; init; }
 
     // The gem's level, for the gems (their price is asked for by it).
     public int GemLevel { get; init; }
