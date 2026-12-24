@@ -444,7 +444,8 @@ public static class StatRulesChecks
 
         var evasion = That.NotNull(rows.FirstOrDefault(row => row.Text == "+126 to Evasion Rating"), "the desecrated prefix");
         That.Equal("desecrated", evasion.Type);
-        That.Equal("desecrated.stat_2144192055", evasion.Ids[0]);
+        That.True(evasion.Ids.Contains("desecrated.stat_2144192055"), "the global copy");
+        That.True(evasion.Ids.Contains("desecrated.stat_53045048"), "the armour's local copy, the one the site answers by");
         That.False(evasion.Selected, "a desecrated line stays out of the search");
         That.False(evasion.Hidden, "but stays in the list");
 
@@ -469,7 +470,8 @@ public static class StatRulesChecks
         var evasion = That.NotNull(jacketRows.FirstOrDefault(row => row.Text == "+126 to Evasion Rating"), "the desecrated line");
         That.False(evasion.Hidden, "the quick list keeps the line, as the donor's explicit-converted filter does");
         That.Equal("explicit", evasion.Type, "with an explicit variant it is asked as the explicit stat");
-        That.Equal("explicit.stat_2144192055", evasion.Ids[0]);
+        That.True(evasion.Ids.Contains("explicit.stat_2144192055"), "the global copy");
+        That.True(evasion.Ids.Contains("explicit.stat_53045048"), "the armour's local copy, the one the site answers by");
         That.True(evasion.Selected, "the top two tier line is ticked");
         That.True(That.NotNull(jacketRows.FirstOrDefault(row => row.Text == "+31% total Elemental Resistance"), "the elemental total").Selected);
 
@@ -713,5 +715,27 @@ public static class StatRulesChecks
         That.True(query.Json.Contains("\"name\":\"Oro\\u0027s Sacrifice\""), "the name the site takes, with the plain apostrophe (the JSON writer escapes it, the site decodes it back)");
         That.True(query.Json.Contains("\"type\":\"Twilight Longsword\""), "on its base");
         That.True(query.Json.Contains("\"id\":\"implicit.stat_3776010149\""), "the ticked Bejewelled line goes into the search");
+    }
+
+    // The weapon's line that the site keeps in two copies: the local id answers for the
+    // weapons, the global one for the rest - the line carries both and the search asks them
+    // together (a count of at least one), for asking the global id alone found nothing on
+    // the very weapon the line came from.
+    [Fact]
+    public static void AWeaponsLineAsksForTheSitesCopiesTogether()
+    {
+        var stats = Site();
+        var item = That.NotNull(ClipboardItemParser.Parse(ParserSamples.BowWithAttackSpeed), "the bow");
+        var rows = StatRules.WithPreset(item, stats, 10, Preset.Pseudo);
+        var speed = That.NotNull(rows.FirstOrDefault(row => row.Text == "30% increased Attack Speed"), "the speed line");
+        That.True(speed.Ids.Contains("explicit.stat_210067635"), "the weapon's local copy");
+        That.True(speed.Ids.Contains("explicit.stat_681332047"), "the global copy");
+
+        var ask = rows.Select(row => row.Text == "30% increased Attack Speed" ? row with { Selected = true } : row).ToArray();
+        var query = StatRules.Query(item, ask);
+        That.True(query.Json.Contains("\"type\":\"count\""), "the copies go as one ask: either matches");
+        That.True(query.Json.Contains("\"id\":\"explicit.stat_210067635\""), "the local id in the ask");
+        That.True(query.Json.Contains("\"id\":\"explicit.stat_681332047\""), "the global id in the ask");
+        That.True(query.Json.Contains("\"min\":1"), "one of the copies is enough");
     }
 }

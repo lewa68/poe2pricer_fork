@@ -46,8 +46,18 @@ public static class StatMatcher
     public static string Key(string text)
     {
         var withoutCommas = Clean(text).Replace(",", "");
-        return Spaces.Replace(Number.Replace(SignedPlaceholder.Replace(withoutCommas, "#"), "#"), " ").Trim();
+        var squeezed = Spaces.Replace(Number.Replace(SignedPlaceholder.Replace(withoutCommas, "#"), "#"), " ").Trim();
+        return CopyTail.Replace(squeezed, "").TrimEnd();
     }
+
+    // The tail the site marks a stat's copies with: the local copy of a weapon's or armour's
+    // stat ("#% increased Attack Speed (Local)") and the copies scoped to what the line
+    // belongs to ("#% increased Duration (Flask)") say what the plain one says, and the
+    // game's line never shows the tail - the donor strips it off the site's reference texts
+    // the same way. The copies hear the key of one line and go into the search together: one
+    // of them is what the item has, and asking for the global id alone finds nothing on the
+    // very weapons the line came from.
+    private static readonly Regex CopyTail = new(@"\s*\([A-Za-z /]{1,40}\)$", RegexOptions.Compiled);
 
     // Which stats of the wanted groups the line meets, matched by key. An empty answer: the
     // trade site does not know the line. When the exact key meets nothing, a second pass

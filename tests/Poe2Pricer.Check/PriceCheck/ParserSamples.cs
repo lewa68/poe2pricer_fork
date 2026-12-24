@@ -421,4 +421,21 @@ internal static class ParserSamples
         +55 to maximum Life
 
         """;
+
+    // A bow whose attack speed is one of the stats the site keeps in two copies: the local
+    // one answers for the weapons, the global one for everything else.
+    public static string BowWithAttackSpeed => """
+        Item Class: Bows
+        Rarity: Rare
+        Oblivion Strike
+        Rider Bow
+        --------
+        Item Level: 80
+        --------
+        +8% to all Elemental Resistances
+        --------
+        30% increased Attack Speed
+        +55 to maximum Life
+
+        """;
 }

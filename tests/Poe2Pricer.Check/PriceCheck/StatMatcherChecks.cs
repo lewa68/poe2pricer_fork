@@ -61,6 +61,30 @@ public static class StatMatcherChecks
         That.Equal(StatMatcher.Key("+# to Strength"), StatMatcher.Key("+10 to Strength"));
         That.Equal(StatMatcher.Key("Adds # to # Fire Damage"), StatMatcher.Key("Adds 27 to 36 Fire Damage"));
         That.False(StatMatcher.Key("#% increased Attack Speed") == StatMatcher.Key("#% reduced Attack Speed"), "reduced is not increased");
+        That.Equal(StatMatcher.Key("#% increased Attack Speed"), StatMatcher.Key("#% increased Attack Speed (Local)"), "the site's local copy says what the plain one says");
+        That.Equal(StatMatcher.Key("#% increased Duration"), StatMatcher.Key("#% increased Duration (Flask)"), "a scoped copy too");
+    }
+
+    // The site keeps copies of one line apart: the local copy of a weapon's or armour's stat
+    // ("(Local)") and the copies scoped to what the line belongs to ("(Flask)"). The game's
+    // line meets them all - asking for the global id alone is what left the weapons without
+    // an answer.
+    [Fact]
+    public static void ALineMeetsEveryCopyOfTheStatTheSiteKeeps()
+    {
+        var stats = Site();
+
+        var speed = StatMatcher.Match(stats, "24% increased Attack Speed", ["explicit"]);
+        That.True(speed.Any(match => match.Id == "explicit.stat_681332047"), "the global copy");
+        That.True(speed.Any(match => match.Id == "explicit.stat_210067635"), "the weapon's local copy");
+
+        var block = StatMatcher.Match(stats, "12% increased Block chance", ["explicit"]);
+        That.True(block.Any(match => match.Id == "explicit.stat_4147897060"), "the global block");
+        That.True(block.Any(match => match.Id == "explicit.stat_2481353198"), "the shield's local block");
+
+        var duration = StatMatcher.Match(stats, "18% increased Duration", ["explicit"]);
+        That.True(duration.Any(match => match.Id == "explicit.stat_1256719186"), "the flask copy");
+        That.True(duration.Any(match => match.Id == "explicit.stat_2541588185"), "the charm copy");
     }
 
     [Fact]
