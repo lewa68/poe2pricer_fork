@@ -3,24 +3,23 @@ using Poe2Pricer.Core.PriceCheck;
 
 namespace Poe2Pricer.Core.Fork;
 
-// What poe.ninja prices for the price check: everything that is not equipment and not a
-// jewel. The equipment (weapons, armour, jewellery, talismans) and the jewels are the trade
-// search's own, where rolls, sockets and implicits tell one from another; the book has one
-// price for the rest - the stackable currency, the gems, the unique flasks, charms,
-// tablets and relics. An item the book has no price for (a rolled waystone or tablet, a cut
-// skill gem) is left to the trade: null tells the price check to ask the site as before.
+// What poe.ninja prices for the price check: everything that is not equipment, not a jewel
+// and not unique. The equipment (weapons, armour, jewellery, talismans) and the jewels are
+// the trade search's own, where rolls, sockets and implicits tell one from another; the
+// book has one price for the rest - the stackable currency, the gems, the runes, the omens.
+// A unique (a flask, a charm, a tablet, a relic) stays with the trade as well: the book's
+// figure for it is a rough guide at best, and what one is listed at is the trade's to say.
+// An item the book has no price for (a rolled waystone or tablet, a cut skill gem) is left
+// to the trade too: null tells the price check to ask the site as before.
 public static class NinjaPrice
 {
     // The language is the game client's: the book knows the names of the language it runs in.
     public static string? Of(PriceBook? book, ClipboardItem item, string language = GameLanguage.English)
     {
-        if (book is null || IsEquipmentOrJewel(item.ItemClass))
+        if (book is null || item.Rarity == ItemRarity.Unique || IsEquipmentOrJewel(item.ItemClass))
             return null;
-        // A unique is listed under its own name; a rare or magic item's name is the roll's
-        // (never in the book), its base type is asked. An unidentified unique has no name,
-        // and the book names a precursor tablet by its base.
-        if (item.Rarity == ItemRarity.Unique && item.Name is { Length: > 0 } name && book.Match(name, language) is { } unique)
-            return unique.Price.TextIn("ex");
+        // The base type is asked: a rare or magic item's name is the roll's (never in the
+        // book), and an unidentified unique has no name.
         return book.Match(item.BaseType, language) is { } found ? found.Price.TextIn("ex") : null;
     }
 

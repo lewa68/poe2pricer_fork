@@ -5,9 +5,10 @@ using Poe2Pricer.Core.PriceCheck;
 
 namespace Poe2Pricer.Check;
 
-// The price check's poe.ninja side: everything that is not equipment and not a jewel is
-// looked up in the book (and the trade is not asked when it is found), the equipment, the
-// jewels and whatever the book has no price for stay with the trade (null).
+// The price check's poe.ninja side: everything that is not equipment, not a jewel and not
+// unique is looked up in the book (and the trade is not asked when it is found), the
+// equipment, the jewels, the uniques and whatever the book has no price for stay with the
+// trade (null).
 public static class NinjaPriceChecks
 {
     private static JsonNode Json(string text) => JsonNode.Parse(text)!;
@@ -39,10 +40,11 @@ public static class NinjaPriceChecks
         return book;
     }
 
-    // Currency, gems and the uniques that are not worn are the book's to price - in the
-    // language the client runs in; a cut skill gem the book does not list stays with the trade.
+    // Currency and gems are the book's to price - in the language the client runs in; a cut
+    // skill gem the book does not list stays with the trade, and so does every unique: the
+    // book knows them, but its figure is a rough hint, not the price to list one at.
     [Fact]
-    public static void EverythingNotEquipmentOrJewelIsLookedUpInTheBook()
+    public static void EverythingNotEquipmentJewelOrUniqueIsLookedUpInTheBook()
     {
         var book = Book();
         var core = That.NotNull(ClipboardItemParser.Parse(ParserSamples.SoulCore), "the soul core");
@@ -56,12 +58,16 @@ public static class NinjaPriceChecks
         That.Null(NinjaPrice.Of(book, gem), "a cut skill gem the book does not price stays with the trade");
 
         var flask = SampleRing.Make() with { Rarity = ItemRarity.Unique, ItemClass = "Flasks", Name = "Olroth's Resolve", BaseType = "Ultimate Life Flask" };
-        That.Equal("5 ex", NinjaPrice.Of(book, flask), "a unique flask is not equipment and is in the book");
-        That.Equal("5 ex", NinjaPrice.Of(book, flask with { Name = "Olroths Entschlossenheit" }, "de"), "the unique's name in German finds it too");
         var relic = SampleRing.Make() with { Rarity = ItemRarity.Unique, ItemClass = "Sanctum Relics", Name = "The Last Flame", BaseType = "Incense Relic" };
-        That.Equal("5 ex", NinjaPrice.Of(book, relic), "a unique relic is not equipment and is in the book");
         var tablet = SampleRing.Make() with { Rarity = ItemRarity.Unique, ItemClass = "Tablets", Name = "The Grand Project", BaseType = "Irradiated Tablet" };
-        That.Equal("5 ex", NinjaPrice.Of(book, tablet), "a unique tablet is not equipment and is in the book");
+        That.True(book.Match("Olroth's Resolve") is not null, "the book knows the unique flask");
+        That.True(book.Match("The Last Flame") is not null, "the book knows the unique relic");
+        That.True(book.Match("The Grand Project") is not null, "the book knows the unique tablet");
+        That.Null(NinjaPrice.Of(book, flask), "a unique flask is left to the trade");
+        That.Null(NinjaPrice.Of(book, flask with { Name = "Olroths Entschlossenheit" }, "de"), "a unique flask in German is left to the trade too");
+        That.Null(NinjaPrice.Of(book, flask with { Name = "" }), "an unidentified unique flask is left to the trade");
+        That.Null(NinjaPrice.Of(book, relic), "a unique relic is left to the trade");
+        That.Null(NinjaPrice.Of(book, tablet), "a unique tablet is left to the trade");
 
         var rareTablet = That.NotNull(ClipboardItemParser.Parse(ParserSamples.CorruptTablet), "the rolled tablet");
         That.Null(NinjaPrice.Of(book, rareTablet), "a rolled tablet is not in the book: the trade is asked");

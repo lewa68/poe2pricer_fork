@@ -236,9 +236,9 @@ sealed class PriceCheckFlow : IDisposable
         return await client.SearchAsync(name, query, token);
     }
 
-    // The price from poe.ninja for what is not equipment or a jewel, or null: the trade
-    // asks for it. The book is the ritual's own (poe.ninja is read while the program runs);
-    // the name is taken in the language the client runs in.
+    // The price from poe.ninja for what is not equipment, not a jewel and not unique, or
+    // null: the trade asks for it. The book is the ritual's own (poe.ninja is read while the
+    // program runs); the name is taken in the language the client runs in.
     private string? NinjaPriceOf(ClipboardItem item) =>
         NinjaPrice.Of(ninja(), item, Poe2Pricer.Core.GameLanguage.Known(gameLanguage()));
 
