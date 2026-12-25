@@ -17,8 +17,8 @@ namespace Poe2Pricer.App.Fork;
 // is watched for while the game is in front. Any other combination is bound on the hook,
 // which swallows it; then the item under the cursor is copied for the game, and the watch
 // takes only that copy (a plain Ctrl+C pressed in the game is not the price check's key any
-// more and stays the game's own). The same item taken again closes the window; so does Esc
-// in the game.
+// more and stays the game's own). The same item asked again is asked anew - the prices are
+// taken again; the window is closed by Esc or by a click in the game.
 sealed class PriceCheckFlow : IDisposable
 {
     // How often the clipboard and the Esc key are looked at.
@@ -42,7 +42,6 @@ sealed class PriceCheckFlow : IDisposable
     private readonly PriceCheckClient client;
     private readonly CancellationTokenSource stop = new();
     private readonly PriceCheckWindow window = new();
-    private string shownText = "";
     private bool escapeWas;
     private bool clickWas;
     private volatile bool listenAnyCopy = true;
@@ -82,6 +81,9 @@ sealed class PriceCheckFlow : IDisposable
     // and only that copy (within CopyWindow) is taken from the clipboard.
     private void CopyForPriceCheck()
     {
+        // The press was accepted and the game is asked to copy: when no item is taken after
+        // this line, the game copied nothing - the cursor was on nothing.
+        log("Fork: the price check's key - the game is asked to copy the item under the cursor");
         Interlocked.Exchange(ref armedUntil, Environment.TickCount64 + CopyWindow);
         if (!ChatSender.Copy(log))
             Interlocked.Exchange(ref armedUntil, 0);
@@ -170,14 +172,12 @@ sealed class PriceCheckFlow : IDisposable
         }
     }
 
-    // On the program's thread: the item is priced, or the window showing it is closed.
+    // On the program's thread: the item is priced. The very same item asked again is priced
+    // anew - the prices are taken again; the window is closed by Esc or by a click in the
+    // game, never by the very key that opened it.
     private void Taken(string text)
     {
-        if (window.IsOpen && text == shownText)
-        {
-            window.CloseIt();
-            return;
-        }
+        log("Fork: the price check took " + (text.Split('\n').FirstOrDefault(line => line.StartsWith("Item Class:", StringComparison.Ordinal)) ?? text.Split('\n').FirstOrDefault() ?? "an item"));
         var item = ClipboardItemParser.Parse(text);
         // An unidentified unique is priced too: the base is known, and the window asks which
         // of the base's uniques it is - a grid to pick from, and the pick is searched closed.
@@ -226,7 +226,6 @@ sealed class PriceCheckFlow : IDisposable
             tell(ForkTexts.Get("PcNoStats", e.Message));
             return;
         }
-        shownText = text;
         GetCursorPos(out var cursor);
         window.ShowFor(model, new Point(cursor.X, cursor.Y), search: true, Poe2Pricer.Core.GameCapture.FindGame());
     }
