@@ -53,6 +53,23 @@ public sealed record HotKey(bool Alt, bool Ctrl, bool Shift, Key Key)
     // the player means Ctrl.
     public static bool IsAltGr(bool rightAlt, bool leftCtrl, bool rightCtrl) => rightAlt && leftCtrl && !rightCtrl;
 
+    // The key by its place, the way the player names it: the sign a key types belongs to a
+    // language ("`" here, "Ё" there), the place does not - one button, every language alike.
+    private static readonly (Key Key, string[] Words)[] Places =
+    [
+        (Key.Oem3, ["Tilde", "Backquote"]),
+        (Key.OemMinus, ["Minus"]),
+        (Key.OemPlus, ["Plus", "Equals"]),
+        (Key.OemComma, ["Comma"]),
+        (Key.OemPeriod, ["Period"]),
+        (Key.Oem1, ["Semicolon"]),
+        (Key.Oem2, ["Slash"]),
+        (Key.Oem4, ["LeftBracket"]),
+        (Key.Oem5, ["Backslash"]),
+        (Key.Oem6, ["RightBracket"]),
+        (Key.Oem7, ["Quote"]),
+    ];
+
     public static HotKey Parse(string text)
     {
         // The key is what follows the last "+" — unless the key itself is one ("Ctrl++", "Num +").
@@ -68,8 +85,11 @@ public sealed record HotKey(bool Alt, bool Ctrl, bool Shift, Key Key)
         return new(parts.Contains("Alt", StringComparer.OrdinalIgnoreCase), parts.Any(p => Modifier(p, "KeyCtrl")), parts.Any(p => Modifier(p, "KeyShift")), KeyOf(key));
     }
 
-    // The key a name stands for: a name of the program in any language, the sign the key types
-    // on this keyboard, or Windows' own name (how keys are stored, and were once shown).
+    // The key a name stands for: a name of the program in any language, the place's own word
+    // ("Tilde"), Windows' own name ("Oem3", how keys are stored), or the sign the key types
+    // on any of the keyboards Windows has installed ("`", "Ё", "ö") - the layout the program
+    // runs under now is not necessarily the one the text was typed under. The button is what
+    // is asked for, never the letter of a language.
     private static Key KeyOf(string name)
     {
         if (name.Length == 0)
@@ -77,12 +97,19 @@ public sealed record HotKey(bool Alt, bool Ctrl, bool Shift, Key Key)
         foreach (var (key, text) in Fixed)
             if (name.Equals(text, StringComparison.OrdinalIgnoreCase))
                 return key;
+        foreach (var (key, words) in Places)
+            if (words.Any(word => name.Equals(word, StringComparison.OrdinalIgnoreCase)))
+                return key;
         foreach (var (key, textName) in Named)
             if (Texts.Languages.Any(l => name.Equals(Texts.In(l, textName), StringComparison.OrdinalIgnoreCase)))
                 return key;
         foreach (var key in Enum.GetValues<Key>().Distinct())
             if (Typed(key) is { } sign && name.Equals(sign, StringComparison.OrdinalIgnoreCase))
                 return key;
+        foreach (var layout in Layouts())
+            foreach (var key in Enum.GetValues<Key>().Distinct())
+                if (SignOf(key, layout) is { } sign && name.Equals(sign, StringComparison.OrdinalIgnoreCase))
+                    return key;
         return (Key)new KeyConverter().ConvertFromInvariantString(name)!;
     }
 
@@ -118,8 +145,30 @@ public sealed record HotKey(bool Alt, bool Ctrl, bool Shift, Key Key)
         return sign > ' ' ? char.ToUpperInvariant((char)sign).ToString() : null;
     }
 
+    // The keyboards Windows has installed - the layouts a key text may have been typed on,
+    // whatever is in use now.
+    private static nint[] Layouts()
+    {
+        var layouts = new nint[16];
+        return layouts[..(int)GetKeyboardLayoutList(layouts.Length, layouts)];
+    }
+
+    // The sign the key types on the given keyboard (MAPVK_VK_TO_CHAR; the highest bit marks a
+    // dead key, the sign stands below it). null: it types nothing there.
+    private static string? SignOf(Key key, nint layout)
+    {
+        uint sign = MapVirtualKeyExW((uint)KeyInterop.VirtualKeyFromKey(key), 2, layout) & 0x7FFF;
+        return sign > ' ' ? char.ToUpperInvariant((char)sign).ToString() : null;
+    }
+
     [DllImport("user32.dll")]
     private static extern uint MapVirtualKeyW(uint code, uint mapType);
+
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKeyExW(uint code, uint mapType, nint layout);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetKeyboardLayoutList(int size, nint[] layouts);
 
     // What a key text cannot be read for: the same kinds the window reports as "Invalid input".
     public static bool Unreadable(Exception e) => e is FormatException or ArgumentException or NotSupportedException or IndexOutOfRangeException or ArgumentOutOfRangeException;
